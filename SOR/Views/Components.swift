@@ -9,7 +9,7 @@ struct Avatar: View {
 
     var body: some View {
         Group {
-            if let url = URL(string: photoURL), !photoURL.isEmpty {
+            if let url = URL(string: Self.sharp(photoURL, points: size)), !photoURL.isEmpty {
                 AsyncImage(url: url) { phase in
                     if let img = phase.image { img.resizable().scaledToFill() } else { initials }
                 }
@@ -20,9 +20,18 @@ struct Avatar: View {
         .accessibilityHidden(true)
     }
 
+    /// Google profile photos come at 96 px ("=s96-c"); ask for one sharp enough for the size on screen.
+    static func sharp(_ url: String, points: CGFloat) -> String {
+        guard url.contains("googleusercontent.com") else { return url }
+        let px = max(96, Int(points * 3))
+        if let r = url.range(of: #"=s\d+(-c)?$"#, options: .regularExpression) { return url.replacingCharacters(in: r, with: "=s\(px)-c") }
+        return url
+    }
+
     private var initials: some View {
         let letters = name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
-        let hue = Double(abs(name.hashValue % 360)) / 360
+        // A steady colour per name (Swift's hashValue changes every launch, so the circle used to change colour)
+        let hue = Double(name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 360 }) / 360
         return ZStack {
             Circle().fill(Color(hue: hue, saturation: 0.45, brightness: 0.55))
             Text(letters.uppercased()).font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(.white)

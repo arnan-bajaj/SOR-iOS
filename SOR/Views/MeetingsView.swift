@@ -32,6 +32,8 @@ struct MeetingsView: View {
             .navigationDestination(for: WebLink.self) { WebPageView(title: $0.title, path: $0.path) }
             .navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
             .sheet(item: $open) { MeetingDetailView(event: $0) }
+            .onChange(of: model.requestedMeetingsPage) { _, _ in takeRequestedPage() }
+            .onAppear { takeRequestedPage() }
             #if DEBUG
             .onAppear {
                 let args = ProcessInfo.processInfo.arguments
@@ -39,6 +41,13 @@ struct MeetingsView: View {
             }
             #endif
         }
+    }
+}
+
+extension MeetingsView {
+    fileprivate func takeRequestedPage() {
+        if let name = model.requestedMeetingsPage, let p = Page(rawValue: name) { page = p }
+        model.requestedMeetingsPage = nil
     }
 }
 
@@ -106,9 +115,11 @@ struct CalendarPage: View {
                 Button { shift(1) } label: { Image(systemName: "chevron.right") }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
+                // The three loops share one grid, so their ids must not overlap (equal ids hid days 1–6)
                 ForEach(0..<7, id: \.self) { i in Text(ordered[i]).font(.caption2.weight(.semibold)).foregroundStyle(.secondary) }
-                ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: 40) }
-                ForEach(1...days, id: \.self) { d in
+                ForEach((0..<lead).map { "blank\($0)" }, id: \.self) { _ in Color.clear.frame(height: 40) }
+                ForEach((1...days).map { "day\($0)" }, id: \.self) { key in
+                    let d = Int(key.dropFirst(3))!
                     let date = cal.date(byAdding: .day, value: d - 1, to: first)!
                     let iso = Day.iso(date)
                     let evs = byDay[iso] ?? []
@@ -246,7 +257,7 @@ struct AttendancePage: View {
                 if model.isLead {
                     Card {
                         Text("For leads").font(.headline)
-                        NavigationLink(value: WebLink(title: "Take Attendance", path: "attendance")) {
+                        NavigationLink { TakeAttendanceView() } label: {
                             Label("Take attendance, students grid and roster", systemImage: "checklist")
                         }
                         NavigationLink(value: YouPage.analytics) {

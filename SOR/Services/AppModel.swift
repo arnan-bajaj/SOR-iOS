@@ -72,12 +72,19 @@ final class AppModel {
     var teamReminders: [TeamReminder] = []
     /// reports/{id}: admins only (AppModel+Safety)
     var reports: [Report] = []
+    var presence: [PresenceEntry] = []
+    @ObservationIgnored var presenceTask: Task<Void, Never>?
     /// People you've blocked, on this phone (AppModel+Safety)
     var blockedUids: Set<String> = []
     /// Subteam documents as stored (for fields the app rarely needs, like slackChannel)
     var subteamDocs: [String: Doc] = [:]
     @ObservationIgnored var photoCache: [String: UIImage] = [:]
     var femaleByUid: [String: Bool] = [:]
+    /// Set by a tapped notification or link, then taken by the tab bar and the Meetings page.
+    var requestedTab: AppTab?
+    var requestedMeetingsPage: String?
+    /// A notification tapped before the app finished starting.
+    @ObservationIgnored static var pendingPath: String?
 
     /// Must match OWNER_EMAILS in index.html and isAutoAdmin() in firestore.rules.
     static let ownerEmails = ["rishik.kasula42@gmail.com", "arnanbajaj@gmail.com"]
@@ -252,6 +259,7 @@ final class AppModel {
     func signOut() {
         if demo { leaveDemo(); return }
         Task {
+            await setPresence(false)
             await forgetPushToken() // while still signed in, so the rules allow it
             GIDSignIn.sharedInstance.signOut()
             try? Auth.auth().signOut()

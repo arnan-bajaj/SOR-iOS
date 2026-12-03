@@ -111,7 +111,7 @@ struct BlockedPeopleView: View {
         }
         .scrollContentBackground(.hidden)
         .appBackground()
-        .navigationTitle("Blocked people")
+        .navigationTitle("Blocked People")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
