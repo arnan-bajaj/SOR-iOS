@@ -33,7 +33,9 @@ struct CalEvent: Identifiable, Hashable {
     }
 
     private static let competitionRE = try! NSRegularExpression(pattern: #"throwdown|classic|showdown|regional|district|championship|\bchamps\b|competition|scrimmage|invitational|qualifier|\bweek 0\b"#, options: .caseInsensitive)
-    var isCompetition: Bool { Self.competitionRE.firstMatch(in: title, range: NSRange(title.startIndex..., in: title)) != nil }
+    var isCompetition: Bool { Self.isCompetition(title) }
+    /// isCompetition in mod-calendar, for a title alone (a shift known only from its attendance mark).
+    static func isCompetition(_ title: String) -> Bool { competitionRE.firstMatch(in: title, range: NSRange(title.startIndex..., in: title)) != nil }
     var isNotCompeting: Bool { title.range(of: "not competing", options: .caseInsensitive) != nil }
     var isHangar: Bool { title.range(of: "hangar", options: .caseInsensitive) != nil }
     /// trackFromTitle in mod-state

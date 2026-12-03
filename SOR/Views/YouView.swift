@@ -6,6 +6,7 @@ struct YouView: View {
     @State private var web: URL?
     @State private var confirmDelete = false
     @State private var deleting = false
+    @State private var story: Season?
 
     var body: some View {
         NavigationStack {
@@ -36,6 +37,37 @@ struct YouView: View {
                     Button { model.showHelper = true } label: { RowLabel(title: "Ask the helper", systemImage: "sparkles", color: Brand.violet) }
                         .foregroundStyle(.primary)
                     NavigationLink(value: YouPage.notifications) { RowLabel(title: "Notifications", systemImage: "bell.badge.fill", color: .red) }
+                }
+
+                // Your season, wrapped (one per offseason and build season) and the badges you've collected, native
+                // (WrappedView, BadgesView). The numbers match the website's You › Wrapped.
+                if !model.wrappedSeasons.isEmpty {
+                    Section("Wrapped") {
+                        NavigationLink(value: YouPage.badges) {
+                            HStack(spacing: 12) {
+                                IconTile(systemImage: "rosette", color: Brand.violet, size: 30)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Badges")
+                                    Text("Collect them across every season").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        ForEach(model.wrappedSeasons) { s in
+                            Button { story = s } label: {
+                                HStack {
+                                    RowLabel(title: s.name, systemImage: "trophy.fill", color: Brand.amber)
+                                    Spacer()
+                                    if model.isSoFar(s) {
+                                        Text("So far").font(.caption.weight(.semibold)).foregroundStyle(Brand.amber)
+                                            .padding(.horizontal, 8).padding(.vertical, 3).background(Brand.amber.opacity(0.15), in: Capsule())
+                                    }
+                                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                                }
+                            }
+                            .foregroundStyle(.primary)
+                            .accessibilityLabel("\(s.name), wrapped\(model.isSoFar(s) ? ", so far" : "")")
+                        }
+                    }
                 }
 
                 Section("Appearance") {
@@ -122,9 +154,11 @@ struct YouView: View {
                 case .notifications: NotificationSettingsView()
                 case .reports: ReportsView()
                 case .blocked: BlockedPeopleView()
+                case .badges: BadgesView()
                 }
             }
             .sheet(item: $web) { SafariView(url: $0).ignoresSafeArea() }
+            .fullScreenCover(item: $story) { WrappedStoryView(season: $0) }
             .onAppear { model.wantReports() }
             .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete my account", role: .destructive) { delete() }
@@ -145,7 +179,7 @@ struct YouView: View {
     }
 }
 
-enum YouPage: Hashable { case team, boardRoom, notifications, analytics, archive, helperChats, signupRecords, reports, blocked }
+enum YouPage: Hashable { case team, boardRoom, notifications, analytics, archive, helperChats, signupRecords, reports, blocked, badges }
 
 struct NotificationSettingsView: View {
     @Environment(AppModel.self) private var model

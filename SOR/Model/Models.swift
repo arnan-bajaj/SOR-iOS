@@ -299,9 +299,11 @@ struct Signup: Identifiable, Hashable {
     var femaleAdult: Bool
     var leader: Bool
     var rosterId: String
+    var date: String
     init(id: String, _ d: Doc) {
         self.id = id
         rosterId = d.str("rosterId")
+        date = d.str("date")
         meetingId = d.str("meetingId")
         uid = d.str("uid")
         name = d.str("name")
