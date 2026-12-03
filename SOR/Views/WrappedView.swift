@@ -220,8 +220,8 @@ struct WrappedCardView: View {
     private var tone: Color { WrappedLook.tone(page.tone) }
 
     var body: some View {
-        content
-            .padding(28)
+        FitToHeight { content }
+            .padding(.horizontal, 28).padding(.top, 28).padding(.bottom, 40)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(.white)
             .background {
@@ -231,7 +231,8 @@ struct WrappedCardView: View {
                     RadialGradient(colors: [tone.opacity(0.22), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 360)
                     if case .stat(_, _, _, _, _, _, _, let ghost) = page, !ghost.isEmpty {
                         Text(ghost).font(.system(size: 120, weight: .black)).italic().foregroundStyle(.white.opacity(0.05))
-                            .lineLimit(1).minimumScaleFactor(0.4).padding(.trailing, -8).padding(.bottom, -18)
+                            // Kept inside the card, clear of its edges (Arnan, 2026-12-03)
+                            .lineLimit(1).minimumScaleFactor(0.3).padding(.horizontal, 24).padding(.bottom, 20)
                             .accessibilityHidden(true)
                     }
                 }
@@ -407,5 +408,23 @@ struct MedalView: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+/// Lays a card out at full size, and shrinks it to fit when it holds more than a short phone can show, so nothing
+/// runs into the card's bottom edge.
+private struct FitToHeight<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var natural: CGFloat = 0
+    var body: some View {
+        GeometryReader { geo in
+            let s = natural > geo.size.height && natural > 0 ? geo.size.height / natural : 1
+            content
+                .frame(width: geo.size.width, alignment: .topLeading)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { natural = $0 }
+                .scaleEffect(s, anchor: .topLeading)
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+        }
     }
 }

@@ -267,9 +267,10 @@ struct BadgeCard: View {
     private var level: Int { g.level }
     private var faceStops: [Gradient.Stop] {
         let hex: [(String, Double)] = switch level {
-        case 1: [("#f6c79a", 0), ("#b8693a", 0.3), ("#5e2f6e", 0.62), ("#2c3f8c", 1)]
-        case 2: [("#e9ecf4", 0), ("#8fa3d6", 0.3), ("#6b4fc8", 0.62), ("#2b8fb0", 1)]
-        case 3: [("#fff1a8", 0), ("#f2b53c", 0.28), ("#d0507a", 0.6), ("#5a3bc4", 1)]
+        // Each rank its own metal, and showier as it goes up (the user, 2026-12-03)
+        case 1: [("#f3c08f", 0), ("#c27a43", 0.3), ("#7a4220", 0.66), ("#3b2014", 1)]
+        case 2: [("#f6f8fc", 0), ("#c3c9d4", 0.28), ("#7b8494", 0.62), ("#2e3440", 1)]
+        case 3: [("#fff4b8", 0), ("#f7cc4a", 0.3), ("#c98a17", 0.62), ("#4d3205", 1)]
         default: [("#2a2c33", 0), ("#17181c", 0.55), ("#2f3138", 1)]
         }
         return hex.map { .init(color: Color(hex: $0.0)!, location: $0.1) }
@@ -290,31 +291,59 @@ struct BadgeCard: View {
         ZStack(alignment: .topLeading) {
             ZStack(alignment: .topLeading) {
                 LinearGradient(stops: faceStops, startPoint: .topLeading, endPoint: .bottomTrailing)
+                TierPattern(level: level, x: x, y: y).allowsHitTesting(false)
                 if !reduceTransparency {
                     // Rainbow foil that slides with the light
                     LinearGradient(colors: ["#ff7eb3", "#ffd36e", "#7dffb1", "#6ecbff", "#b18cff", "#ff7eb3", "#ffd36e", "#7dffb1", "#6ecbff", "#b18cff", "#ff7eb3"].map { Color(hex: $0)! },
                                    startPoint: UnitPoint(x: -0.6 + x * 0.35, y: -0.2 + y * 0.35), endPoint: UnitPoint(x: 1.6 + x * 0.35, y: 1.2 + y * 0.35))
                         .blendMode(.colorDodge)
-                        .opacity(level == 0 ? 0.06 : 0.18 + d * 0.35)
-                    Sparkle(x: x, y: y).blendMode(.overlay).opacity(0.55)
+                        .opacity([0.06, 0.08 + d * 0.14, 0.18 + d * 0.32, 0.3 + d * 0.45][level])
+                    if level >= 2 { Sparkle(x: x, y: y, count: level == 3 ? 90 : 40, twinkle: level == 3).blendMode(.overlay).opacity(level == 3 ? 0.85 : 0.5) }
+                    if level == 3 { GoldShimmer() }
                 }
-                LinearGradient(colors: [.clear, Color(red: 10 / 255, green: 8 / 255, blue: 30 / 255).opacity(0.42)], startPoint: UnitPoint(x: 0.5, y: 0.45), endPoint: .bottom)
+                LinearGradient(colors: [.clear, Color(red: 10 / 255, green: 8 / 255, blue: 30 / 255).opacity(level >= 2 ? 0.55 : 0.42)], startPoint: UnitPoint(x: 0.5, y: 0.45), endPoint: .bottom)
                 RadialGradient(colors: [.white.opacity(0.55), .white.opacity(0.08), .clear], center: light, startRadius: 0, endRadius: 270)
                     .blendMode(.softLight).opacity(0.5 + d * 0.5)
                 side
                 bottom
             }
             .clipShape(NotchedCard())
+            .overlay { frame }
             ring
         }
         .frame(width: Self.w, height: Self.h)
         .foregroundStyle(.white)
         .compositingGroup()
+        .shadow(color: level == 3 ? Color(hex: "#f7cc4a")!.opacity(0.45) : .clear, radius: 36)
         .shadow(color: .black.opacity(0.55), radius: 25, y: 30)
         .rotation3DEffect(.degrees(-y * 16), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
         .rotation3DEffect(.degrees(x * 16), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(g.badge.name), \(level > 0 ? Badge.levelNames[level] : "not earned yet"). \(g.best?.says ?? g.badge.need(g.badge.levels[0])).")
+    }
+
+    /// The card's edge: a thin line for bronze, a chrome frame for silver, a thick gold one for gold
+    @ViewBuilder private var frame: some View {
+        switch level {
+        case 1:
+            NotchedCard().stroke(.white.opacity(0.3), lineWidth: 2).clipShape(NotchedCard())
+        case 2:
+            ZStack {
+                NotchedCard().stroke(LinearGradient(colors: [.white, Color(hex: "#8e96a6")!, .white, Color(hex: "#5d6576")!, .white],
+                                                    startPoint: UnitPoint(x: x * 0.5, y: 0), endPoint: UnitPoint(x: 1 + x * 0.5, y: 1)), lineWidth: 8)
+                NotchedCard().stroke(.white.opacity(0.75), lineWidth: 1).scaleEffect(x: 0.955, y: 0.968)
+            }
+            .clipShape(NotchedCard())
+        case 3:
+            ZStack {
+                NotchedCard().stroke(AngularGradient(colors: ["#fff4b8", "#c98a17", "#ffe27a", "#8a5a08", "#fff4b8", "#d9a12a", "#fff4b8"].map { Color(hex: $0)! },
+                                                     center: .center, angle: .degrees(x * 40)), lineWidth: 12)
+                NotchedCard().stroke(Color(hex: "#fff4b8")!.opacity(0.85), lineWidth: 1.2).scaleEffect(x: 0.94, y: 0.957)
+            }
+            .clipShape(NotchedCard())
+        default:
+            EmptyView()
+        }
     }
 
     /// 6059 and the season, up the right side
@@ -341,7 +370,10 @@ struct BadgeCard: View {
 
     private var bottom: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(level > 0 ? Badge.levelNames[level].uppercased() : "LOCKED").font(.system(size: 13, weight: .heavy)).tracking(2.3).opacity(0.9)
+            HStack(spacing: 6) {
+                Text(level > 0 ? Badge.levelNames[level].uppercased() : "LOCKED").font(.system(size: 13, weight: .heavy)).tracking(2.3).opacity(0.9)
+                if level > 0 { Text(String(repeating: "★", count: level)).font(.system(size: 12, weight: .heavy)).foregroundStyle(level == 3 ? Color(hex: "#fff4b8")! : .white.opacity(0.85)) }
+            }
             Text(g.badge.name.uppercased()).font(.system(size: 38, weight: .black)).lineSpacing(-6).minimumScaleFactor(0.6)
                 .padding(.top, 2).padding(.bottom, 10).fixedSize(horizontal: false, vertical: true)
             Rectangle().fill(.white.opacity(0.55)).frame(height: 1).padding(.bottom, 6)
@@ -367,7 +399,11 @@ struct BadgeCard: View {
         ZStack {
             Circle().fill(Color(red: 10 / 255, green: 10 / 255, blue: 14 / 255).opacity(0.35))
             Circle().fill(RadialGradient(colors: [.white.opacity(0.35), .white.opacity(0.06)], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 106))
-            Circle().strokeBorder(.white.opacity(0.85), lineWidth: 3)
+            switch level {
+            case 3: Circle().strokeBorder(AngularGradient(colors: ["#fff4b8", "#c98a17", "#ffe27a", "#8a5a08", "#fff4b8"].map { Color(hex: $0)! }, center: .center, angle: .degrees(x * 60)), lineWidth: 5)
+            case 2: Circle().strokeBorder(LinearGradient(colors: [.white, Color(hex: "#8e96a6")!, .white], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 4)
+            default: Circle().strokeBorder(.white.opacity(0.85), lineWidth: 3)
+            }
             MedalView(symbol: g.badge.symbol, level: level, size: 112)
                 .environment(\.colorScheme, .dark)
         }
@@ -381,18 +417,92 @@ struct BadgeCard: View {
 private struct Sparkle: View {
     let x: Double
     let y: Double
+    var count = 70
+    var twinkle = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let dots: [(CGFloat, CGFloat, CGFloat)] = {
         var g = SystemRandomNumberGenerator()
-        return (0..<70).map { _ in (CGFloat.random(in: 0...1, using: &g), CGFloat.random(in: 0...1, using: &g), CGFloat.random(in: 0.6...1.2, using: &g)) }
+        return (0..<90).map { _ in (CGFloat.random(in: 0...1, using: &g), CGFloat.random(in: 0...1, using: &g), CGFloat.random(in: 0.6...1.2, using: &g)) }
     }()
     var body: some View {
-        Canvas { ctx, size in
-            for (i, (dx, dy, r)) in Self.dots.enumerated() {
-                let shift = i % 2 == 0 ? 8.0 : -12.0
-                let p = CGPoint(x: dx * size.width + x * shift, y: dy * size.height + y * shift)
-                ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)), with: .color(.white))
+        TimelineView(.animation(paused: !twinkle || reduceMotion)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate
+            Canvas { ctx, size in
+                for (i, (dx, dy, r)) in Self.dots.prefix(count).enumerated() {
+                    let shift = i % 2 == 0 ? 8.0 : -12.0
+                    let p = CGPoint(x: dx * size.width + x * shift, y: dy * size.height + y * shift)
+                    let k = twinkle ? 0.35 + 0.65 * abs(sin(t * 1.7 + Double(i) * 1.3)) : 1
+                    let rr = r * (twinkle && i % 7 == 0 ? 1.8 : 1)
+                    ctx.opacity = k
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - rr, y: p.y - rr, width: rr * 2, height: rr * 2)), with: .color(.white))
+                }
             }
         }
+        .allowsHitTesting(false)
+    }
+}
+
+/// A texture under the foil that says the rank at a glance: brushed copper, a silver holo crosshatch, gold sunburst.
+private struct TierPattern: View {
+    let level: Int
+    let x: Double
+    let y: Double
+    var body: some View {
+        Canvas { ctx, size in
+            switch level {
+            case 1: // brushed metal
+                var path = Path()
+                var yy = 0.0
+                while yy < size.height { path.addRect(CGRect(x: 0, y: yy, width: size.width, height: 0.7)); yy += 3 }
+                ctx.fill(path, with: .color(.white.opacity(0.07)))
+            case 2: // holo crosshatch that slides with the light
+                let off = x * 18 + y * 10
+                for dir in [1.0, -1.0] {
+                    var path = Path()
+                    var k = -size.height
+                    while k < size.width + size.height {
+                        path.move(to: CGPoint(x: k + off, y: 0))
+                        path.addLine(to: CGPoint(x: k + off + dir * size.height, y: size.height))
+                        k += 16
+                    }
+                    ctx.stroke(path, with: .color(.white.opacity(0.09)), lineWidth: 1)
+                }
+            case 3: // sunburst from behind the medal
+                let c = CGPoint(x: 110 + x * 6, y: 96 + y * 6)
+                let rays = 40, reach = 900.0
+                for i in 0..<rays where i % 2 == 0 {
+                    let a0 = (Double(i) / Double(rays)) * 2 * .pi + x * 0.12
+                    let a1 = a0 + 2 * .pi / Double(rays)
+                    var p = Path()
+                    p.move(to: c)
+                    p.addLine(to: CGPoint(x: c.x + cos(a0) * reach, y: c.y + sin(a0) * reach))
+                    p.addLine(to: CGPoint(x: c.x + cos(a1) * reach, y: c.y + sin(a1) * reach))
+                    p.closeSubpath()
+                    ctx.fill(p, with: .color(.white.opacity(0.10)))
+                }
+            default: break
+            }
+        }
+        .blendMode(.overlay)
+    }
+}
+
+/// Gold only: a band of light that sweeps across the card every few seconds.
+private struct GoldShimmer: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        TimelineView(.animation(paused: reduceMotion)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.4) / 3.4 // 0…1
+            GeometryReader { g in
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .white.opacity(0.55), location: 0.5), .init(color: .clear, location: 1)],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 90, height: g.size.height * 1.6)
+                    .rotationEffect(.degrees(20))
+                    .offset(x: -160 + (g.size.width + 320) * min(1, t * 1.6), y: -g.size.height * 0.3)
+                    .opacity(t < 0.62 ? 1 : 0)
+            }
+        }
+        .blendMode(.softLight)
         .allowsHitTesting(false)
     }
 }

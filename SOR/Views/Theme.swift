@@ -341,3 +341,87 @@ struct MetalPressStyle: ButtonStyle {
             .animation(.spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)
     }
 }
+
+// MARK: - Changing look
+
+/// A change of look (You › Appearance): a curtain in the new look rises from the bottom and covers the screen, the
+/// look changes underneath it (the screens rebuild there, unseen), then it slides back down to show the new look.
+/// Reduce Motion: a quick cross-fade instead of the slide.
+@Observable @MainActor final class LookCurtain {
+    static let shared = LookCurtain()
+    /// 0 hidden below the screen, 1 covering it
+    var cover: CGFloat = 0
+    /// The look it's bringing in, while it moves
+    var coming: Look?
+    /// Set when the switch lands, so You scrolls back to the picker
+    @ObservationIgnored var returnToPicker = false
+
+    func change(to look: Look) {
+        guard look != Look.current, coming == nil else { return }
+        coming = look
+        let rise = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.52)
+        let fall = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.56)
+        // A beat first: iOS lifts the segmented control's selection into a lens above everything while it moves
+        Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(240))
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : rise) { self.cover = 1 } completion: {
+            self.returnToPicker = true
+            UserDefaults.standard.set(look.rawValue, forKey: Look.key)
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(180)) // let the new look draw under the curtain
+                withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : fall) { self.cover = 0 } completion: {
+                    self.coming = nil
+                }
+            }
+        }
+        }
+    }
+}
+
+struct LookCurtainView: View {
+    @Environment(\.colorScheme) private var scheme
+    private let curtain = LookCurtain.shared
+
+    var body: some View {
+        GeometryReader { geo in
+            let metal = (curtain.coming ?? Look.current) == .metal
+            let fade = UIAccessibility.isReduceMotionEnabled
+            let shape = UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous)
+            ZStack {
+                if metal {
+                    Look.bg
+                    EllipticalGradient(colors: [Look.sheen, Look.sheen.opacity(0)], center: UnitPoint(x: 0.5, y: -0.05), startRadiusFraction: 0, endRadiusFraction: 0.7)
+                } else {
+                    (scheme == .dark ? Color(red: 0.043, green: 0.051, blue: 0.078) : Color(red: 0.95, green: 0.95, blue: 0.97))
+                    Circle().fill(Brand.blue.opacity(scheme == .dark ? 0.34 : 0.2)).frame(width: 420).blur(radius: 90).offset(x: -140, y: -260)
+                    Circle().fill(Brand.violet.opacity(scheme == .dark ? 0.34 : 0.2)).frame(width: 420).blur(radius: 90).offset(x: 160, y: 40)
+                    Circle().fill(Brand.red.opacity(scheme == .dark ? 0.24 : 0.14)).frame(width: 380).blur(radius: 90).offset(x: -120, y: 320)
+                }
+                VStack(spacing: 6) {
+                    if metal {
+                        Text("Liquid Metal").font(.system(size: 34, weight: .black))
+                            .foregroundStyle(.clear)
+                            .overlay { LiquidMetalFill(speed: 0.8).colorMultiply(scheme == .dark ? .white : Color(white: 0.45)).mask(Text("Liquid Metal").font(.system(size: 34, weight: .black))) }
+                    } else {
+                        Text("Glass").font(.system(size: 34, weight: .black))
+                    }
+                    Text(metal ? "The website's look" : "Soft colour behind frosted cards").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .clipShape(shape)
+            .overlay {
+                // The leading edge: moving liquid metal for Liquid Metal, a bright hairline for Glass
+                if metal { LiquidMetalFill(speed: 0.7).mask(shape.strokeBorder(lineWidth: 3)) }
+                else { shape.strokeBorder(.white.opacity(scheme == .dark ? 0.35 : 0.9), lineWidth: 1) }
+            }
+            .shadow(color: .black.opacity(0.35), radius: 30, y: -6)
+            .frame(width: geo.size.width, height: geo.size.height + 60)
+            .offset(y: fade ? 0 : (1 - curtain.cover) * (geo.size.height + 100))
+            .opacity(fade ? curtain.cover : 1)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(curtain.coming != nil)
+        .opacity(curtain.cover > 0 || curtain.coming != nil ? 1 : 0)
+        .accessibilityHidden(true)
+    }
+}

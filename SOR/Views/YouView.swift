@@ -11,6 +11,7 @@ struct YouView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             List {
                 Section {
                     HStack(spacing: 16) {
@@ -79,11 +80,12 @@ struct YouView: View {
                         Text("Light").tag("light")
                     }
                     .pickerStyle(.segmented)
-                    Picker("Look", selection: $look) {
+                    Picker("Look", selection: Binding(get: { LookCurtain.shared.coming?.rawValue ?? look }, set: { LookCurtain.shared.change(to: Look(rawValue: $0) ?? .glass) })) {
                         Text("Glass").tag(Look.glass.rawValue)
                         Text("Liquid Metal").tag(Look.metal.rawValue)
                     }
                     .pickerStyle(.segmented)
+                    .id("look")
                 } header: { Text("Appearance") } footer: {
                     Text(look == Look.metal.rawValue ? "Liquid metal: the website's look. Pearl and graphite, chrome edges, and a moving metal ring on the main buttons." : "Glass: soft colour behind frosted cards.")
                 }
@@ -159,6 +161,14 @@ struct YouView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            // A change of look rebuilds the screens under the curtain: come back to the picker, not the top
+            .task {
+                guard LookCurtain.shared.returnToPicker else { return }
+                LookCurtain.shared.returnToPicker = false
+                try? await Task.sleep(for: .milliseconds(20))
+                proxy.scrollTo("look", anchor: .center)
+            }
+            }
             .appBackground()
             .navigationTitle("You")
             .navigationDestination(for: WebLink.self) { WebPageView(title: $0.title, path: $0.path) }

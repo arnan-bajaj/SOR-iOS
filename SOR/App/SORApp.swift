@@ -59,10 +59,13 @@ struct SORApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                // A new look redraws every screen (colours read Look.current); the tab you're on is kept
-                .id(look)
-                .tint(look == Look.metal.rawValue ? Look.accent : nil)
+            ZStack {
+                RootView()
+                    // A new look redraws every screen (colours read Look.current) under the curtain; the tab you're on is kept
+                    .id(look)
+                    .tint(look == Look.metal.rawValue ? Look.accent : nil)
+                LookCurtainView()
+            }
                 .environment(model)
                 .preferredColorScheme(appearance == "light" ? .light : appearance == "system" ? nil : .dark)
                 .onOpenURL { url in
