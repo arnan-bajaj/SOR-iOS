@@ -72,6 +72,8 @@ final class AppModel {
     var teamReminders: [TeamReminder] = []
     /// reports/{id}: admins only (AppModel+Safety)
     var reports: [Report] = []
+    var presence: [PresenceEntry] = []
+    @ObservationIgnored var presenceTask: Task<Void, Never>?
     /// People you've blocked, on this phone (AppModel+Safety)
     var blockedUids: Set<String> = []
     /// Subteam documents as stored (for fields the app rarely needs, like slackChannel)
@@ -257,6 +259,7 @@ final class AppModel {
     func signOut() {
         if demo { leaveDemo(); return }
         Task {
+            await setPresence(false)
             await forgetPushToken() // while still signed in, so the rules allow it
             GIDSignIn.sharedInstance.signOut()
             try? Auth.auth().signOut()

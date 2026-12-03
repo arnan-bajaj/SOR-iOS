@@ -76,6 +76,9 @@ struct SORApp: App {
                         model.watchArrivals()
                         model.refreshCalendar(force: true)
                         UNUserNotificationCenter.current().setBadgeCount(0)
+                        model.presenceStart()
+                    } else if phase == .background {
+                        model.presenceStop()
                     }
                 }
         }

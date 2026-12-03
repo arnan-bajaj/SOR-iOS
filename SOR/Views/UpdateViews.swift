@@ -49,7 +49,7 @@ struct RequireUpdateView: View {
                 if r.active {
                     Label("Active: iPhone \(r.minIos), Android \(r.minAndroid)", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                     if !r.byName.isEmpty { Text("Requested by \(r.byName)").font(.footnote).foregroundStyle(.secondary) }
-                    Button("Cancel the request", role: .destructive) { Task { await model.clearUpdateRequest() } }
+                    Button("Cancel the Request", role: .destructive) { Task { await model.clearUpdateRequest() } }
                 } else {
                     Text("No update is required right now.").foregroundStyle(.secondary)
                 }
@@ -66,13 +66,13 @@ struct RequireUpdateView: View {
             }
             Section("Message (optional)") { TextField("What's new, or why", text: $message, axis: .vertical) }
             Section {
-                Button { confirm = true } label: { HStack { Text("Require this update"); if busy { Spacer(); ProgressView() } } }
+                Button { confirm = true } label: { HStack { Text("Require This Update"); if busy { Spacer(); ProgressView() } } }
                     .disabled(busy || !valid)
             } footer: { Text("Make sure the new version is already available to download first. Only you and Rishik can do this.") }
         }
         .scrollContentBackground(.hidden)
         .appBackground()
-        .navigationTitle("Require an update")
+        .navigationTitle("Require an Update")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             guard !loaded else { return }
@@ -104,6 +104,50 @@ struct RequireUpdateView: View {
                 model.toast = "Update required."
             } catch { model.toast = AppModel.friendly(error) }
             busy = false
+        }
+    }
+}
+
+/// You › Who's Online (the two owners only): who has the app open right now, and who was here recently.
+struct OnlineNowView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 20)) { ctx in
+            let now = ctx.date.timeIntervalSince1970 * 1000
+            let on = model.presence.filter { $0.isOnNow(now) }
+            let recent = model.presence.filter { !$0.isOnNow(now) && now - $0.lastSeen < 24 * 3_600_000 }
+            List {
+                Section("On Now (\(on.count))") {
+                    if !model.loaded.contains("presence") { SkeletonRows(count: 3) }
+                    else if on.isEmpty { Text("Nobody right now.").foregroundStyle(.secondary) }
+                    ForEach(on) { row($0, now: now, live: true) }
+                }
+                if !recent.isEmpty {
+                    Section("Earlier Today") { ForEach(recent) { row($0, now: now, live: false) } }
+                }
+                Section {
+                    Text("Counts people whose app is open and in front. Phones report once a minute. Builds before 1.0.3 don't report, so those people never appear.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }.listRowBackground(Color.clear)
+            }
+            .scrollContentBackground(.hidden)
+        }
+        .appBackground()
+        .navigationTitle("Who's Online")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.wantPresence() }
+    }
+
+    private func row(_ p: PresenceEntry, now: Double, live: Bool) -> some View {
+        HStack(spacing: 12) {
+            Circle().fill(live ? Color.green : Color.gray.opacity(0.4)).frame(width: 9, height: 9)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(p.name.isEmpty ? "Someone" : p.name)
+                Text("\(p.platform == "ios" ? "iPhone" : "Android") \(p.version)").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if !live { Text(Date(timeIntervalSince1970: p.lastSeen / 1000), style: .relative).font(.caption).foregroundStyle(.secondary) }
         }
     }
 }

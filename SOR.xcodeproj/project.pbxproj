@@ -46,6 +46,7 @@
 		C207227361FABF7AAE5BD2A4 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = ECC3BFED2B2ED06E3D3945F6 /* FirebaseFirestore */; };
 		C43C1845F0603EFE77C92927 /* AppModel+Team.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB6EAFA64C1D022C094B82A7 /* AppModel+Team.swift */; };
 		C52ADCCFC6FF10660F36B3BC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9476D744CD70A2535320E453 /* Assets.xcassets */; };
+		CCBE56E06DA9EFED34318959 /* AppModel+Presence.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7342101104BA66CE97770E7 /* AppModel+Presence.swift */; };
 		D3C987F04374868BA25D85BE /* SafetyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1841CA3FF5DD6A54219580FE /* SafetyViews.swift */; };
 		D4AF8FAEC76C225FCED31E25 /* YouView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 364F4225AE1CFE55D507FAB8 /* YouView.swift */; };
 		DB9EAD02C09D71469A27F364 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A7CF9CBE5CC88DFE733433 /* AppModel.swift */; };
@@ -124,6 +125,7 @@
 		BB6EAFA64C1D022C094B82A7 /* AppModel+Team.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Team.swift"; sourceTree = "<group>"; };
 		C864230BA4A8020DA4339A52 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		D2A7CF9CBE5CC88DFE733433 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		D7342101104BA66CE97770E7 /* AppModel+Presence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Presence.swift"; sourceTree = "<group>"; };
 		DDDD9B78054E55BBF6A292D8 /* AnalyticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsView.swift; sourceTree = "<group>"; };
 		E4CDD2747AB5FFAB77C75E08 /* TakeAttendanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakeAttendanceView.swift; sourceTree = "<group>"; };
 		E6C53FDEE0CB7B62A2FDACF3 /* SOR.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SOR.entitlements; sourceTree = "<group>"; };
@@ -134,7 +136,7 @@
 		F36271FDFF9D627D2A062795 /* Helper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helper.swift; sourceTree = "<group>"; };
 		F6D66FD185B2FD3C1B63321C /* AppModel+Attendance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Attendance.swift"; sourceTree = "<group>"; };
 		F71A667531D9645724A36E12 /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
-		"TEMP_C58B5BB2-5753-45E6-8848-B4ACF7E46F24" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_815B91C2-D119-4BC5-956D-8E5BED0A32A1" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -250,6 +252,7 @@
 				8D33E006F2D7B8167B66B367 /* AppModel+Device.swift */,
 				046236AEA74B5116EF135B85 /* AppModel+More.swift */,
 				1249D07F1E4925B83BF9B0B8 /* AppModel+Pages.swift */,
+				D7342101104BA66CE97770E7 /* AppModel+Presence.swift */,
 				7586372F11CC45CE4E24B8B8 /* AppModel+Roster.swift */,
 				5AF406967C6DF79FE2068083 /* AppModel+Safety.swift */,
 				BB6EAFA64C1D022C094B82A7 /* AppModel+Team.swift */,
@@ -280,10 +283,10 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		"TEMP_33539512-A4D9-4704-A2DC-EEC54635A244" /* SOR-iOS */ = {
+		"TEMP_C2E7DBA5-A5B9-4321-BCB8-2C659A010E35" /* SOR-iOS */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_C58B5BB2-5753-45E6-8848-B4ACF7E46F24" /* Config.xcconfig */,
+				"TEMP_815B91C2-D119-4BC5-956D-8E5BED0A32A1" /* Config.xcconfig */,
 			);
 			path = "SOR-iOS";
 			sourceTree = "<group>";
@@ -419,6 +422,7 @@
 				8F226B28564352205728512E /* AppModel+Device.swift in Sources */,
 				30EEF68AD65051C2AB8B2567 /* AppModel+More.swift in Sources */,
 				EF97BABC30A9B3B7EE62D43C /* AppModel+Pages.swift in Sources */,
+				CCBE56E06DA9EFED34318959 /* AppModel+Presence.swift in Sources */,
 				E72DA2676D12D89AF076EA1F /* AppModel+Roster.swift in Sources */,
 				AAC1FE0E8A2421EC8EB7FFF1 /* AppModel+Safety.swift in Sources */,
 				C43C1845F0603EFE77C92927 /* AppModel+Team.swift in Sources */,
@@ -467,7 +471,7 @@
 /* Begin XCBuildConfiguration section */
 		250D6B3BA437BE1BE9BE971E /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_C58B5BB2-5753-45E6-8848-B4ACF7E46F24" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_815B91C2-D119-4BC5-956D-8E5BED0A32A1" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(WIDGET_ENTITLEMENTS)";
@@ -487,7 +491,7 @@
 		};
 		2E391173AC58FA6CD74EEDF8 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_C58B5BB2-5753-45E6-8848-B4ACF7E46F24" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_815B91C2-D119-4BC5-956D-8E5BED0A32A1" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -574,7 +578,7 @@
 		};
 		7E90536DEBD3F51D5621A134 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_C58B5BB2-5753-45E6-8848-B4ACF7E46F24" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_815B91C2-D119-4BC5-956D-8E5BED0A32A1" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -654,7 +658,7 @@
 		};
 		F0BC86EB6C9C401F052D1AAB /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_C58B5BB2-5753-45E6-8848-B4ACF7E46F24" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_815B91C2-D119-4BC5-956D-8E5BED0A32A1" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(WIDGET_ENTITLEMENTS)";

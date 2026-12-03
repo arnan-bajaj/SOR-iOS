@@ -228,7 +228,7 @@ struct HelperChatsView: View {
         .searchable(text: $query, prompt: "Search by name or words")
         .scrollContentBackground(.hidden)
         .appBackground(Brand.violet)
-        .navigationTitle("Helper chats")
+        .navigationTitle("Helper Chats")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
@@ -263,7 +263,7 @@ struct SignupRecordsView: View {
         }
         .scrollContentBackground(.hidden)
         .appBackground()
-        .navigationTitle("Signup records")
+        .navigationTitle("Signup Records")
         .navigationBarTitleDisplayMode(.inline)
     }
 
