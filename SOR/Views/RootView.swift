@@ -59,12 +59,13 @@ struct NotConfiguredView: View {
     }
 }
 
-enum AppTab: Hashable { case home, tasks, create, meetings, you }
+enum AppTab: String, Hashable { case home, tasks, create, meetings, you }
 
 /// Home, Tasks, Create, Meetings, You: the same five tabs as the website on a phone.
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
-    @State private var tab: AppTab = .home
+    /// Kept across a change of look, which rebuilds the screens
+    @SceneStorage("tab") private var tab: AppTab = .home
     @State private var lastTab: AppTab = .home
     /// Bumped after each new task, so the Create tab starts empty next time.
     @State private var createRun = 0

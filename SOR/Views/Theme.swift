@@ -16,6 +16,35 @@ enum Brand {
     }
 }
 
+/// The app's two looks (You › Appearance › Look, 2026-12-03): Glass, the default, with colour pools behind frosted
+/// cards; and Liquid metal, the website's BayWay look: pearl and silver in light mode, graphite and chrome in dark,
+/// solid cards with a thin chrome edge, and an animated liquid metal ring on the main actions. Switching rebuilds the
+/// screens (SORApp gives the root an id per look), so colours can read the look directly.
+enum Look: String {
+    case glass, metal
+    static let key = "look"
+    static var current: Look { Look(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .glass }
+    static var isMetal: Bool { current == .metal }
+
+    /// A colour per light and dark mode, from hex numbers.
+    static func pair(_ light: UInt32, _ dark: UInt32, alpha: CGFloat = 1) -> Color {
+        func ui(_ v: UInt32) -> UIColor { UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: alpha) }
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+    }
+    // The website's BayWay tokens (index.html, "BayWay look")
+    static let bg = pair(0xE8E8EB, 0x060607)
+    static let sheen = pair(0xFFFFFF, 0x1D1E23)
+    static let surface = pair(0xFAFAFB, 0x0F1012)
+    static let accent = pair(0x1D4ED8, 0x6F9BFF)
+    /// --chrome-soft: the thin metal edge on cards
+    static func chromeEdge(_ scheme: ColorScheme) -> LinearGradient {
+        let hex: [UInt32] = scheme == .dark ? [0x5E616A, 0x26282D, 0x6C6F78, 0x222428, 0x4A4D55] : [0xFFFFFF, 0xD0D1D7, 0xFFFFFF, 0xBFC1C8, 0xF3F3F5]
+        let stops: [Double] = [0, 0.28, 0.52, 0.78, 1]
+        return LinearGradient(stops: zip(hex, stops).map { .init(color: Color(hex: String(format: "#%06X", $0.0))!, location: $0.1) },
+                              startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
 /// Soft colour pools behind every page, drawn as plain radial gradients.
 /// They used to drift (a 20 fps animation of three big blurred circles). On 2026-11-24 that made the iPhone's
 /// display server (backboardd) grow to 3.5 GB in a few minutes until iOS killed it: the screen flashed white and
@@ -29,11 +58,22 @@ struct AppBackground: View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
             let a = scheme == .dark ? 0.26 : 0.16
+            if Look.isMetal {
+                // Liquid metal: a soft light falling from the top onto pearl or graphite, nothing else
+                ZStack {
+                    Look.bg
+                    EllipticalGradient(colors: [Look.sheen, Look.sheen.opacity(0)], center: UnitPoint(x: 0.5, y: -0.08), startRadiusFraction: 0, endRadiusFraction: 0.62)
+                        .frame(width: w * 2.2, height: min(h, 560) * 1.4)
+                        .frame(width: w, height: h, alignment: .top)
+                        .offset(y: -min(h, 560) * 0.35)
+                }
+            } else {
             ZStack {
                 Color.page
                 RadialGradient(colors: [tint.opacity(a), .clear], center: UnitPoint(x: 0.12, y: 0.06), startRadius: 0, endRadius: w * 0.95)
                 RadialGradient(colors: [Brand.red.opacity(a * 0.8), .clear], center: UnitPoint(x: 1.0, y: 0.38), startRadius: 0, endRadius: w * 0.85)
                 RadialGradient(colors: [Brand.violet.opacity(a * 0.9), .clear], center: UnitPoint(x: 0.2, y: 0.92), startRadius: 0, endRadius: max(w, h) * 0.6)
+            }
             }
         }
         .ignoresSafeArea()
@@ -43,16 +83,27 @@ struct AppBackground: View {
 
 extension Color {
     /// List rows: frosted, so the colour pools show through a little.
-    static let row = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0x1C / 255, green: 0x21 / 255, blue: 0x25 / 255, alpha: 0.72) : UIColor.white.withAlphaComponent(0.78) })
+    static let row = Color(UIColor {
+        if Look.isMetal { return $0.userInterfaceStyle == .dark ? UIColor(red: 0x0F / 255, green: 0x10 / 255, blue: 0x12 / 255, alpha: 1) : UIColor(red: 0xFA / 255, green: 0xFA / 255, blue: 0xFB / 255, alpha: 1) }
+        return $0.userInterfaceStyle == .dark ? UIColor(red: 0x1C / 255, green: 0x21 / 255, blue: 0x25 / 255, alpha: 0.72) : UIColor.white.withAlphaComponent(0.78)
+    })
 }
 
 /// Frosted glass with a hairline, for cards. Liquid Glass on iOS 26.
 struct GlassBackground: ViewModifier {
     var radius: CGFloat = 20
     var tint: Color?
+    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if #available(iOS 26.0, *) {
+        if Look.isMetal {
+            // Solid, with a 1px chrome edge and a hint of the tint, like the website's cards
+            content
+                .background(shape.fill(Look.surface))
+                .background(shape.fill((tint ?? .clear).opacity(scheme == .dark ? 0.10 : 0.07)).blendMode(.normal))
+                .overlay(shape.strokeBorder(Look.chromeEdge(scheme), lineWidth: 1))
+                .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.06), radius: 1.5, y: 1)
+        } else if #available(iOS 26.0, *) {
             content
                 .background(shape.fill(Color.row.opacity(0.55)))
                 .glassEffect(tint.map { .regular.tint($0.opacity(0.25)) } ?? .regular, in: shape)
@@ -135,5 +186,72 @@ struct RowLabel: View {
             IconTile(systemImage: systemImage, color: color, size: 30)
             Text(title)
         }
+    }
+}
+
+// MARK: - Liquid metal
+
+/// The website's main-action button: an animated liquid metal ring around a black face, white text. The ring is
+/// drawn from gradients (no shader): chrome bands that turn slowly round the pill, with bright streaks sliding along
+/// it, so it reads as moving polished metal. It only animates while on screen, at 30 fps, and holds still with
+/// Reduce Motion. Keep it to the main action on a screen: never a full-screen layer (see AppBackground's note).
+struct LiquidMetalPill: ViewModifier {
+    var radius: CGFloat? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// --chrome in dark mode, round the circle and back to the start
+    private static let chrome: [Color] = [0xF4F4F6, 0x54575E, 0xD6D7DC, 0x2D2F35, 0xB1B3BA, 0x44474E, 0xF4F4F6, 0x5A5D64, 0xE2E3E7, 0x34363C, 0xF4F4F6]
+        .map { Color(hex: String(format: "#%06X", $0))! }
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius ?? 999, style: .continuous)
+        content
+            .foregroundStyle(Color(red: 0.914, green: 0.914, blue: 0.925))
+            .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
+            .background {
+                ZStack {
+                    TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
+                        let t = reduceMotion ? 2.0 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
+                        GeometryReader { g in
+                            let side = max(g.size.width, g.size.height) * 1.2
+                            ZStack {
+                                AngularGradient(colors: Self.chrome, center: .center)
+                                    .frame(width: side, height: side)
+                                    .rotationEffect(.degrees(t * 28))
+                                    .scaleEffect(x: 1, y: max(0.2, g.size.height / side * 2.2))
+                                // Bright streaks that slide along the pill, like light running over liquid metal
+                                LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .white.opacity(0.9), location: 0.46),
+                                                       .init(color: .clear, location: 0.52), .init(color: .white.opacity(0.55), location: 0.6), .init(color: .clear, location: 0.7)],
+                                               startPoint: .leading, endPoint: .trailing)
+                                    .frame(width: g.size.width * 1.6)
+                                    .offset(x: CGFloat(sin(t * 0.55)) * g.size.width * 0.55)
+                                    .blendMode(.screen)
+                                    .opacity(0.8)
+                            }
+                            .frame(width: g.size.width, height: g.size.height)
+                        }
+                    }
+                    .clipShape(shape)
+                    shape.inset(by: 2).fill(LinearGradient(colors: [Color(white: 0.125), .black], startPoint: .top, endPoint: .bottom))
+                }
+                .compositingGroup()
+                .shadow(color: .black.opacity(0.15), radius: 2.5, y: 2)
+                .shadow(color: .black.opacity(0.1), radius: 4.5, y: 9)
+            }
+            .overlay(shape.stroke(.black.opacity(0.3), lineWidth: 1))
+    }
+}
+
+extension View {
+    func liquidMetal(radius: CGFloat? = nil) -> some View { modifier(LiquidMetalPill(radius: radius)) }
+}
+
+/// Press feedback for liquid metal: it pushes in a little, like the website's.
+struct MetalPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .offset(y: configuration.isPressed ? 1 : 0)
+            .animation(.spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)
     }
 }

@@ -137,10 +137,13 @@ struct HomeView: View {
                     sendingHere = true
                     Task { await model.announceArrival(); sendingHere = false }
                 } label: {
-                    HStack { if sendingHere { ProgressView().tint(.white) } else { Image(systemName: "hand.wave.fill") }; Text("I'm here, open the door") }
+                    let label = HStack { if sendingHere { ProgressView().tint(.white) } else { Image(systemName: "hand.wave.fill") }; Text("I'm here, open the door") }
                         .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 44)
-                        .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                        .foregroundStyle(.white)
+                    if Look.isMetal {
+                        label.liquidMetal()
+                    } else {
+                        label.background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 13, style: .continuous)).foregroundStyle(.white)
+                    }
                 }
                 .buttonStyle(PressableStyle())
                 .disabled(sendingHere)

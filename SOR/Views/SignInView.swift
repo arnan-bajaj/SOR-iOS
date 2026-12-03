@@ -21,13 +21,16 @@ struct SignInView: View {
                     busy = true
                     Task { await model.signIn(); busy = false }
                 } label: {
-                    HStack(spacing: 10) {
-                        if busy { ProgressView().tint(.black) } else { GoogleMark() }
+                    let label = HStack(spacing: 10) {
+                        if busy { ProgressView().tint(Look.isMetal ? .white : .black) } else { GoogleMark() }
                         Text("Continue with Google").font(.headline)
                     }
                     .frame(maxWidth: .infinity).frame(height: 54)
-                    .foregroundStyle(.black)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    if Look.isMetal {
+                        label.liquidMetal()
+                    } else {
+                        label.foregroundStyle(.black).background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
                 }
                 .disabled(busy)
                 .padding(.horizontal, 24)

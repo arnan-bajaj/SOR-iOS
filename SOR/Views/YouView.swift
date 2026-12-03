@@ -3,6 +3,7 @@ import SwiftUI
 struct YouView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("appearance") private var appearance = "system"
+    @AppStorage(Look.key) private var look = Look.glass.rawValue
     @State private var web: URL?
     @State private var confirmDelete = false
     @State private var deleting = false
@@ -70,13 +71,20 @@ struct YouView: View {
                     }
                 }
 
-                Section("Appearance") {
+                Section {
                     Picker("Theme", selection: $appearance) {
                         Text("Match iPhone").tag("system")
                         Text("Dark").tag("dark")
                         Text("Light").tag("light")
                     }
                     .pickerStyle(.segmented)
+                    Picker("Look", selection: $look) {
+                        Text("Glass").tag(Look.glass.rawValue)
+                        Text("Liquid metal").tag(Look.metal.rawValue)
+                    }
+                    .pickerStyle(.segmented)
+                } header: { Text("Appearance") } footer: {
+                    Text(look == Look.metal.rawValue ? "Liquid metal: the website's look. Pearl and graphite, chrome edges, and a moving metal ring on the main buttons." : "Glass: soft colour behind frosted cards.")
                 }
 
                 Section("Team") {

@@ -229,11 +229,19 @@ struct AttendancePage: View {
                     }
                     Text("Present counts 1, Partial ½, online shifts a third, like the team's sheet.")
                         .font(.footnote).foregroundStyle(.secondary)
-                    Button { checkingIn = true } label: {
-                        Label("Check in", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity).frame(height: 40)
+                    if Look.isMetal {
+                        Button { checkingIn = true } label: {
+                            Label("Check in", systemImage: "qrcode.viewfinder").font(.body.weight(.semibold))
+                                .frame(maxWidth: .infinity).frame(height: 46).liquidMetal()
+                        }
+                        .buttonStyle(MetalPressStyle())
+                    } else {
+                        Button { checkingIn = true } label: {
+                            Label("Check in", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity).frame(height: 40)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.roundedRectangle(radius: 12))
                     }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.roundedRectangle(radius: 12))
                 }
                 if model.isLead {
                     Card {

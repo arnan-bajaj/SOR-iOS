@@ -52,11 +52,15 @@ struct SORApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
     @AppStorage("appearance") private var appearance = "system"
+    @AppStorage(Look.key) private var look = Look.glass.rawValue
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
+                // A new look redraws every screen (colours read Look.current); the tab you're on is kept
+                .id(look)
+                .tint(look == Look.metal.rawValue ? Look.accent : nil)
                 .environment(model)
                 .preferredColorScheme(appearance == "light" ? .light : appearance == "system" ? nil : .dark)
                 .onOpenURL { url in
