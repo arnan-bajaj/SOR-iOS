@@ -56,8 +56,9 @@ struct HomeView: View {
             Spacer()
             HelperButton()
             Button { tab = .you } label: {
-                Avatar(name: model.profile?.name ?? "", photoURL: model.authPhoto, size: 44)
-                    .overlay(Circle().stroke(.white.opacity(0.25), lineWidth: 1.5))
+                Avatar(name: model.profile?.name ?? "", photoURL: model.authPhoto, size: Look.isMetal ? 38 : 44)
+                    .overlay(Circle().stroke(.white.opacity(Look.isMetal ? 0 : 0.25), lineWidth: 1.5))
+                    .metalRing(width: 3)
                     .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
             }
             .accessibilityLabel("You")
@@ -164,6 +165,12 @@ struct HomeView: View {
         }
         .padding(18)
         .glass(16)
+        // The meeting that's on right now gets a slow-moving metal edge; everything else keeps the still chrome line
+        .overlay {
+            LiquidMetalFill(speed: 0.6)
+                .mask(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(lineWidth: 2.5))
+                .allowsHitTesting(false)
+        }
     }
 
     private func glassHereCard(_ m: CalEvent) -> some View {

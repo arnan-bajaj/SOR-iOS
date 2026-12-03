@@ -195,10 +195,18 @@ struct HelperButton: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         Button { model.showHelper = true } label: {
-            Image(systemName: "sparkles").font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Brand.violet)
-                .frame(width: 40, height: 40)
-                .glass(20, tint: Brand.violet)
+            if Look.isMetal {
+                Image(systemName: "sparkles").font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.914, green: 0.914, blue: 0.925))
+                    .frame(width: 35, height: 35)
+                    .background(Circle().fill(LinearGradient(colors: [Color(white: 0.125), .black], startPoint: .top, endPoint: .bottom)))
+                    .metalRing(width: 2.5)
+            } else {
+                Image(systemName: "sparkles").font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Brand.violet)
+                    .frame(width: 40, height: 40)
+                    .glass(20, tint: Brand.violet)
+            }
         }
         .accessibilityLabel("Helper")
     }

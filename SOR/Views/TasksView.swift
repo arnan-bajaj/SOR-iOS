@@ -128,7 +128,15 @@ struct BoardView: View {
                 }
                 if model.canEdit {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { creating = true } label: { Image(systemName: "plus") }
+                        Button { creating = true } label: {
+                            if Look.isMetal {
+                                Image(systemName: "plus").font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(Color(red: 0.914, green: 0.914, blue: 0.925))
+                                    .frame(width: 28, height: 28)
+                                    .background(Circle().fill(LinearGradient(colors: [Color(white: 0.125), .black], startPoint: .top, endPoint: .bottom)))
+                                    .metalRing(width: 2)
+                            } else { Image(systemName: "plus") }
+                        }
                     }
                 }
             }

@@ -14,7 +14,8 @@ struct YouView: View {
             List {
                 Section {
                     HStack(spacing: 16) {
-                        Avatar(name: model.profile?.name ?? "", photoURL: model.authPhoto, size: 64)
+                        Avatar(name: model.profile?.name ?? "", photoURL: model.authPhoto, size: Look.isMetal ? 60 : 64)
+                            .metalRing(width: 3)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(model.profile?.name ?? "").font(.title3.weight(.semibold))
                             Text(model.authEmail).font(.subheadline).foregroundStyle(.secondary)

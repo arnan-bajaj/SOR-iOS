@@ -169,10 +169,19 @@ struct StatTile: View {
     let label: String
     let systemImage: String
     let color: Color
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: systemImage).font(.system(size: 15, weight: .semibold)).foregroundStyle(color)
-            Text(value).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit().contentTransition(.numericText())
+            if Look.isMetal {
+                // Liquid metal numbers: the moving metal, cut to the shape of the digits
+                Text(value).font(.system(size: 30, weight: .heavy)).monospacedDigit().contentTransition(.numericText())
+                    .foregroundStyle(.clear)
+                    .overlay { LiquidMetalFill(speed: 0.8).colorMultiply(scheme == .dark ? .white : Color(white: 0.45)).mask { Text(value).font(.system(size: 30, weight: .heavy)).monospacedDigit() } }
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.6 : 0.15), radius: 1, y: 1)
+            } else {
+                Text(value).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit().contentTransition(.numericText())
+            }
             Text(label).font(.caption.weight(.medium)).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -211,18 +220,60 @@ struct RowLabel: View {
 
 // MARK: - Liquid metal
 
-/// The website's main-action button: an animated liquid metal ring around a black face, white text. The ring is
-/// drawn from gradients (no shader): chrome bands that turn slowly round the pill, with bright streaks sliding along
-/// it, so it reads as moving polished metal. It only animates while on screen, at 30 fps, and holds still with
-/// Reduce Motion. Keep it to the main action on a screen: never a full-screen layer (see AppBackground's note).
-struct LiquidMetalPill: ViewModifier {
-    var radius: CGFloat? = nil
+/// Moving liquid metal, drawn from gradients (no shader: this Mac has no Metal toolchain). Chrome bands turn slowly
+/// one way, a second, softer set turns the other way and mixes in like liquid, and bright streaks of light slide
+/// across. It animates only while on screen, at 30 fps, and holds still with Reduce Motion. It only ever fills small
+/// things (rings, pills, a card edge): never a full-screen layer (see AppBackground's note).
+struct LiquidMetalFill: View {
+    var speed: Double = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// --chrome in dark mode, round the circle and back to the start
-    private static let chrome: [Color] = [0xF4F4F6, 0x54575E, 0xD6D7DC, 0x2D2F35, 0xB1B3BA, 0x44474E, 0xF4F4F6, 0x5A5D64, 0xE2E3E7, 0x34363C, 0xF4F4F6]
+    static let chrome: [Color] = [0xF4F4F6, 0x54575E, 0xD6D7DC, 0x2D2F35, 0xB1B3BA, 0x44474E, 0xF4F4F6, 0x5A5D64, 0xE2E3E7, 0x34363C, 0xF4F4F6]
+        .map { Color(hex: String(format: "#%06X", $0))! }
+    /// A cooler, bluer chrome for the counter-turning layer, so the mix shimmers like the website's shader
+    static let chromeCool: [Color] = [0xDCE3F2, 0x2A2E38, 0xF7F8FB, 0x4B5163, 0xBFC6D6, 0x1F2229, 0xDCE3F2]
         .map { Color(hex: String(format: "#%06X", $0))! }
 
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
+            let t = reduceMotion ? 2.0 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600) * speed
+            GeometryReader { g in
+                let w = g.size.width, h = g.size.height
+                let side = max(w, h) * 1.25
+                let squash = max(0.2, h / side * 2.2)
+                ZStack {
+                    AngularGradient(colors: Self.chrome, center: .center)
+                        .frame(width: side, height: side)
+                        .rotationEffect(.degrees(t * 28))
+                        .scaleEffect(x: 1, y: squash)
+                    // The liquid: a second chrome turning the other way, mixed in with overlay, so the bands pool and split
+                    AngularGradient(colors: Self.chromeCool, center: UnitPoint(x: 0.5 + 0.18 * sin(t * 0.7), y: 0.5 + 0.12 * cos(t * 0.9)))
+                        .frame(width: side, height: side)
+                        .rotationEffect(.degrees(-t * 41))
+                        .scaleEffect(x: 1, y: squash)
+                        .blendMode(.overlay)
+                        .opacity(0.85)
+                    // Bright streaks that slide along, like light running over the metal
+                    LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .white.opacity(0.95), location: 0.45),
+                                           .init(color: .clear, location: 0.51), .init(color: .white.opacity(0.6), location: 0.59), .init(color: .clear, location: 0.68)],
+                                   startPoint: .leading, endPoint: .trailing)
+                        .frame(width: w * 1.6, height: h * 1.6)
+                        .rotationEffect(.degrees(18))
+                        .offset(x: CGFloat(sin(t * 0.55)) * w * 0.6)
+                        .blendMode(.screen)
+                        .opacity(0.8)
+                }
+                .frame(width: w, height: h)
+            }
+        }
+        .drawingGroup()
+    }
+}
+
+/// The website's main-action button: liquid metal round a black face, light text.
+struct LiquidMetalPill: ViewModifier {
+    var radius: CGFloat? = nil
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius ?? 999, style: .continuous)
         content
@@ -230,29 +281,8 @@ struct LiquidMetalPill: ViewModifier {
             .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
             .background {
                 ZStack {
-                    TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
-                        let t = reduceMotion ? 2.0 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
-                        GeometryReader { g in
-                            let side = max(g.size.width, g.size.height) * 1.2
-                            ZStack {
-                                AngularGradient(colors: Self.chrome, center: .center)
-                                    .frame(width: side, height: side)
-                                    .rotationEffect(.degrees(t * 28))
-                                    .scaleEffect(x: 1, y: max(0.2, g.size.height / side * 2.2))
-                                // Bright streaks that slide along the pill, like light running over liquid metal
-                                LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .white.opacity(0.9), location: 0.46),
-                                                       .init(color: .clear, location: 0.52), .init(color: .white.opacity(0.55), location: 0.6), .init(color: .clear, location: 0.7)],
-                                               startPoint: .leading, endPoint: .trailing)
-                                    .frame(width: g.size.width * 1.6)
-                                    .offset(x: CGFloat(sin(t * 0.55)) * g.size.width * 0.55)
-                                    .blendMode(.screen)
-                                    .opacity(0.8)
-                            }
-                            .frame(width: g.size.width, height: g.size.height)
-                        }
-                    }
-                    .clipShape(shape)
-                    shape.inset(by: 2).fill(LinearGradient(colors: [Color(white: 0.125), .black], startPoint: .top, endPoint: .bottom))
+                    LiquidMetalFill().clipShape(shape)
+                    shape.inset(by: 3).fill(LinearGradient(colors: [Color(white: 0.125), .black], startPoint: .top, endPoint: .bottom))
                 }
                 .compositingGroup()
                 .shadow(color: .black.opacity(0.15), radius: 2.5, y: 2)
@@ -262,8 +292,38 @@ struct LiquidMetalPill: ViewModifier {
     }
 }
 
+/// A liquid metal ring round any shape: avatars, round buttons, the edge of the card that matters right now.
+struct LiquidMetalRing<S: InsettableShape>: ViewModifier {
+    let shape: S
+    var width: CGFloat = 2.5
+    var speed: Double = 1
+    func body(content: Content) -> some View {
+        content
+            .padding(width)
+            .background { LiquidMetalFill(speed: speed).clipShape(shape) }
+            .overlay(shape.strokeBorder(.black.opacity(0.25), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+    }
+}
+
+/// Chrome lettering for big numbers: polished metal, lit from above (static, so it costs nothing).
+extension Look {
+    static func chromeText(_ scheme: ColorScheme) -> LinearGradient {
+        let hex: [UInt32] = scheme == .dark
+            ? [0xFFFFFF, 0xD6D7DC, 0x8A8D96, 0xF4F4F6, 0xB1B3BA]
+            : [0x5A5D64, 0x2D2F35, 0x8A8D96, 0x1C1D22, 0x54575E]
+        let stops: [Double] = [0, 0.38, 0.52, 0.7, 1]
+        return LinearGradient(stops: zip(hex, stops).map { .init(color: Color(hex: String(format: "#%06X", $0.0))!, location: $0.1) },
+                              startPoint: .top, endPoint: .bottom)
+    }
+}
+
 extension View {
     func liquidMetal(radius: CGFloat? = nil) -> some View { modifier(LiquidMetalPill(radius: radius)) }
+    /// A metal ring round a circle (avatars, round buttons); nothing in the Glass look
+    @ViewBuilder func metalRing(width: CGFloat = 2.5) -> some View {
+        if Look.isMetal { modifier(LiquidMetalRing(shape: Circle(), width: width)) } else { self }
+    }
     /// The website's everyday button (.btn): a pill with a thin line, on a raised surface
     func metalPill() -> some View {
         foregroundStyle(.primary)
