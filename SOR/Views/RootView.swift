@@ -11,7 +11,7 @@ struct RootView: View {
             case .signedOut: SignInView()
             case .onboarding: OnboardingView()
             case .pending: PendingView()
-            case .ready: MainTabs()
+            case .ready: if model.updateRequired { UpdateRequiredView() } else { MainTabs() }
             case .failed(let message): FailedView(message: message)
             }
         }

@@ -78,6 +78,9 @@ struct YouView: View {
                             }
                         }
                     }
+                    if model.isOwner {
+                        NavigationLink(value: YouPage.requireUpdate) { RowLabel(title: "Require an update", systemImage: "arrow.down.app.fill", color: Brand.violet) }
+                    }
                     if model.isLead {
                         NavigationLink(value: YouPage.signupRecords) { RowLabel(title: "Signup records", systemImage: "doc.text.fill", color: Brand.amber) }
                     }
@@ -122,6 +125,7 @@ struct YouView: View {
                 case .notifications: NotificationSettingsView()
                 case .reports: ReportsView()
                 case .blocked: BlockedPeopleView()
+                case .requireUpdate: RequireUpdateView()
                 }
             }
             .sheet(item: $web) { SafariView(url: $0).ignoresSafeArea() }
@@ -145,7 +149,7 @@ struct YouView: View {
     }
 }
 
-enum YouPage: Hashable { case team, boardRoom, notifications, analytics, archive, helperChats, signupRecords, reports, blocked }
+enum YouPage: Hashable { case team, boardRoom, notifications, analytics, archive, helperChats, signupRecords, reports, blocked, requireUpdate }
 
 struct NotificationSettingsView: View {
     @Environment(AppModel.self) private var model
