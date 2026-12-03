@@ -35,6 +35,11 @@ enum Look: String {
     static let bg = pair(0xE8E8EB, 0x060607)
     static let sheen = pair(0xFFFFFF, 0x1D1E23)
     static let surface = pair(0xFAFAFB, 0x0F1012)
+    static let surface2 = pair(0xF1F1F3, 0x15161A)
+    static let surface3 = pair(0xE5E5E9, 0x1C1D22)
+    static let line2 = pair(0xC2C4CB, 0x34373E)
+    /// The website's page titles: silver that falls off towards the bottom
+    static let silver = LinearGradient(colors: [pair(0x0B0C0F, 0xFFFFFF), pair(0x3A3C42, 0xB9BBC2)], startPoint: .top, endPoint: .bottom)
     static let accent = pair(0x1D4ED8, 0x6F9BFF)
     /// --chrome-soft: the thin metal edge on cards
     static func chromeEdge(_ scheme: ColorScheme) -> LinearGradient {
@@ -97,10 +102,9 @@ struct GlassBackground: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         if Look.isMetal {
-            // Solid, with a 1px chrome edge and a hint of the tint, like the website's cards
+            // Solid, with a 1px chrome edge, like the website's cards (no colour wash: colour lives in the text and dots)
             content
                 .background(shape.fill(Look.surface))
-                .background(shape.fill((tint ?? .clear).opacity(scheme == .dark ? 0.10 : 0.07)).blendMode(.normal))
                 .overlay(shape.strokeBorder(Look.chromeEdge(scheme), lineWidth: 1))
                 .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.06), radius: 1.5, y: 1)
         } else if #available(iOS 26.0, *) {
@@ -141,11 +145,21 @@ struct IconTile: View {
     let systemImage: String
     let color: Color
     var size: CGFloat = 32
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
+        if Look.isMetal {
+            // The website's icons: a coloured line symbol on a quiet chip
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                .fill(Look.surface3)
+                .overlay(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(Look.chromeEdge(scheme), lineWidth: 1))
+                .frame(width: size, height: size)
+                .overlay(Image(systemName: systemImage).font(.system(size: size * 0.45, weight: .medium)).foregroundStyle(color))
+        } else {
         RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
             .fill(Brand.wash(color))
             .frame(width: size, height: size)
             .overlay(Image(systemName: systemImage).font(.system(size: size * 0.45, weight: .semibold)).foregroundStyle(.white))
+        }
     }
 }
 
@@ -183,7 +197,13 @@ struct RowLabel: View {
     let color: Color
     var body: some View {
         HStack(spacing: 12) {
-            IconTile(systemImage: systemImage, color: color, size: 30)
+            if Look.isMetal {
+                // Like the website's You list: a plain line icon in the accent colour
+                Image(systemName: systemImage).font(.system(size: 17, weight: .regular)).symbolVariant(.none)
+                    .foregroundStyle(Look.accent).frame(width: 30)
+            } else {
+                IconTile(systemImage: systemImage, color: color, size: 30)
+            }
             Text(title)
         }
     }
@@ -244,6 +264,12 @@ struct LiquidMetalPill: ViewModifier {
 
 extension View {
     func liquidMetal(radius: CGFloat? = nil) -> some View { modifier(LiquidMetalPill(radius: radius)) }
+    /// The website's everyday button (.btn): a pill with a thin line, on a raised surface
+    func metalPill() -> some View {
+        foregroundStyle(.primary)
+            .background(Capsule().fill(Look.surface2))
+            .overlay(Capsule().strokeBorder(Look.line2, lineWidth: 1))
+    }
 }
 
 /// Press feedback for liquid metal: it pushes in a little, like the website's.

@@ -49,7 +49,8 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
                     .font(.caption.weight(.semibold)).foregroundStyle(.secondary).tracking(0.6)
-                Text("\(greeting), \(model.profile?.firstName ?? "")").font(.system(size: 30, weight: .bold, design: .rounded))
+                Text("\(greeting), \(model.profile?.firstName ?? "")").font(.system(size: 30, weight: .bold, design: Look.isMetal ? .default : .rounded))
+                    .foregroundStyle(Look.isMetal ? AnyShapeStyle(Look.silver) : AnyShapeStyle(.primary))
                     .lineLimit(2).minimumScaleFactor(0.8)
             }
             Spacer()
@@ -83,7 +84,12 @@ struct HomeView: View {
                 Text("Made-up people and tasks. Nothing you change is saved.").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Sign in") { model.leaveDemo() }.font(.subheadline.weight(.semibold)).buttonStyle(.bordered)
+            if Look.isMetal {
+                Button { model.leaveDemo() } label: { Text("Sign in").font(.subheadline.weight(.medium)).padding(.horizontal, 14).frame(height: 32).metalPill() }
+                    .buttonStyle(MetalPressStyle())
+            } else {
+                Button("Sign in") { model.leaveDemo() }.font(.subheadline.weight(.semibold)).buttonStyle(.bordered)
+            }
         }
         .padding(12)
         .glass(18, tint: Brand.amber)
@@ -106,6 +112,61 @@ struct HomeView: View {
     // MARK: At a meeting: check in, and "I'm here"
 
     private func hereCard(_ m: CalEvent) -> some View {
+        Group { if Look.isMetal { metalHereCard(m) } else { glassHereCard(m) } }
+    }
+
+    /// Liquid metal: the website's meeting card. Solid graphite with a chrome edge, "Now" in the accent, a green dot by
+    /// the title, and one main action in liquid metal (Check in when it's open, else I'm here); the other is a plain pill.
+    private func metalHereCard(_ m: CalEvent) -> some View {
+        let canCheckIn = model.openShifts.contains { $0.id == m.id }
+        let marked = model.myMarks.first { $0.meetingId == m.id }
+        let checkInIsMain = canCheckIn && marked == nil
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text("Now").font(.subheadline.weight(.semibold)).foregroundStyle(Look.accent)
+                    Text(m.startDate.formatted(.dateTime.month(.abbreviated).day())).font(.subheadline).foregroundStyle(.secondary)
+                }
+                HStack(spacing: 10) {
+                    Circle().fill(kindColor(m)).frame(width: 9, height: 9)
+                    Text(m.title).font(.title3.weight(.semibold))
+                }
+                Text("\(m.whenLabel)   \(m.shortPlace)").font(.subheadline).foregroundStyle(.secondary)
+            }
+            if let marked, let st = MarkStatus(rawValue: marked.status) {
+                Label("Checked in · \(st.label)", systemImage: "checkmark.seal.fill").font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14).frame(height: 34).metalPill()
+            } else if canCheckIn {
+                Button { checkingIn = true } label: {
+                    Label("Check in", systemImage: "qrcode.viewfinder").font(.headline)
+                        .frame(maxWidth: .infinity).frame(height: 50).liquidMetal()
+                }
+                .buttonStyle(MetalPressStyle())
+            }
+            if model.imHere {
+                Label("The team knows you're here", systemImage: "hand.wave").font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                Button {
+                    sendingHere = true
+                    Task { await model.announceArrival(); sendingHere = false }
+                } label: {
+                    let label = HStack { if sendingHere { ProgressView() } else { Image(systemName: "hand.raised") }; Text("I'm here") }
+                        .frame(maxWidth: .infinity)
+                    if checkInIsMain {
+                        label.font(.subheadline.weight(.medium)).frame(height: 40).metalPill()
+                    } else {
+                        label.font(.headline).frame(height: 50).liquidMetal()
+                    }
+                }
+                .buttonStyle(MetalPressStyle())
+                .disabled(sendingHere)
+            }
+        }
+        .padding(18)
+        .glass(16)
+    }
+
+    private func glassHereCard(_ m: CalEvent) -> some View {
         let canCheckIn = model.openShifts.contains { $0.id == m.id }
         let marked = model.myMarks.first { $0.meetingId == m.id }
         return VStack(alignment: .leading, spacing: 14) {
@@ -137,13 +198,9 @@ struct HomeView: View {
                     sendingHere = true
                     Task { await model.announceArrival(); sendingHere = false }
                 } label: {
-                    let label = HStack { if sendingHere { ProgressView().tint(.white) } else { Image(systemName: "hand.wave.fill") }; Text("I'm here, open the door") }
+                    HStack { if sendingHere { ProgressView().tint(.white) } else { Image(systemName: "hand.wave.fill") }; Text("I'm here, open the door") }
                         .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 44)
-                    if Look.isMetal {
-                        label.liquidMetal()
-                    } else {
-                        label.background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 13, style: .continuous)).foregroundStyle(.white)
-                    }
+                        .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 13, style: .continuous)).foregroundStyle(.white)
                 }
                 .buttonStyle(PressableStyle())
                 .disabled(sendingHere)
@@ -171,7 +228,7 @@ struct HomeView: View {
                     Text(e.startDate.formatted(.dateTime.month(.abbreviated))).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                 }
                 .frame(width: Self.leadWidth, height: 74)
-                .background(c.opacity(0.16), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Look.isMetal ? AnyShapeStyle(Look.surface2) : AnyShapeStyle(c.opacity(0.16)), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 VStack(alignment: .leading, spacing: 5) {
                     Text("NEXT UP · \(relative(e))").font(.caption.weight(.bold)).foregroundStyle(c).tracking(0.5)
                     Text(e.title).font(.headline).multilineTextAlignment(.leading).lineLimit(2)
