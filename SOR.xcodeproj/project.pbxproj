@@ -25,6 +25,7 @@
 		5E3A6DF145E4FCC65E4E2FB8 /* BoardRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6725986A563508FACE1F08A2 /* BoardRoomView.swift */; };
 		5ECB473424008254FC6A28AE /* Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F36271FDFF9D627D2A062795 /* Helper.swift */; };
 		61001370F0D2E05B4566CD8A /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86007E843D01A1D66C7B3686 /* Components.swift */; };
+		662AD1607E1F3E759F1FD477 /* AppModel+Attendance.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6D66FD185B2FD3C1B63321C /* AppModel+Attendance.swift */; };
 		671FE0CE7001256E192E82F7 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F32931F7BE6F891F885578 /* HomeView.swift */; };
 		75CB371C413982780149A343 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A8F5673C1D2CFE0179E739 /* Models.swift */; };
 		799CEBCC792BD2E88B734A9B /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FD05A874EA4DF729C44E4CBC /* FirebaseAuth */; };
@@ -39,6 +40,7 @@
 		B292D63612A6F3A881FCE559 /* CheckInScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7166BDDFD039155AC033E3ED /* CheckInScanner.swift */; };
 		B3061C27376BA67CEB41D006 /* SORWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9711E7AC61B2093EA06BF297 /* SORWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B669ED01C691E16E8B58529C /* TasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A206287E1527502DC8F9BEA /* TasksView.swift */; };
+		BA4D3FD551AE78528D10CC14 /* TakeAttendanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4CDD2747AB5FFAB77C75E08 /* TakeAttendanceView.swift */; };
 		C207227361FABF7AAE5BD2A4 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = ECC3BFED2B2ED06E3D3945F6 /* FirebaseFirestore */; };
 		C43C1845F0603EFE77C92927 /* AppModel+Team.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB6EAFA64C1D022C094B82A7 /* AppModel+Team.swift */; };
 		C52ADCCFC6FF10660F36B3BC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9476D744CD70A2535320E453 /* Assets.xcassets */; };
@@ -120,13 +122,15 @@
 		C864230BA4A8020DA4339A52 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		D2A7CF9CBE5CC88DFE733433 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		DDDD9B78054E55BBF6A292D8 /* AnalyticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsView.swift; sourceTree = "<group>"; };
+		E4CDD2747AB5FFAB77C75E08 /* TakeAttendanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakeAttendanceView.swift; sourceTree = "<group>"; };
 		E6C53FDEE0CB7B62A2FDACF3 /* SOR.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SOR.entitlements; sourceTree = "<group>"; };
 		E761157961BE4EA4B57DC8B0 /* HelperView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperView.swift; sourceTree = "<group>"; };
 		EED401FA59FFDD31290E0804 /* TeamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamView.swift; sourceTree = "<group>"; };
 		F0390168978230B77939250E /* TaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDetailView.swift; sourceTree = "<group>"; };
 		F36271FDFF9D627D2A062795 /* Helper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helper.swift; sourceTree = "<group>"; };
+		F6D66FD185B2FD3C1B63321C /* AppModel+Attendance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Attendance.swift"; sourceTree = "<group>"; };
 		F71A667531D9645724A36E12 /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
-		"TEMP_610A0FD4-8B01-4C23-85B2-70D97915853C" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_58BA1640-C279-491C-B05B-9C934277F68A" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -179,6 +183,7 @@
 				C864230BA4A8020DA4339A52 /* RootView.swift */,
 				1841CA3FF5DD6A54219580FE /* SafetyViews.swift */,
 				5E5CAD73AA76E68BCF445090 /* SignInView.swift */,
+				E4CDD2747AB5FFAB77C75E08 /* TakeAttendanceView.swift */,
 				F0390168978230B77939250E /* TaskDetailView.swift */,
 				0A206287E1527502DC8F9BEA /* TasksView.swift */,
 				EED401FA59FFDD31290E0804 /* TeamView.swift */,
@@ -236,6 +241,7 @@
 			isa = PBXGroup;
 			children = (
 				D2A7CF9CBE5CC88DFE733433 /* AppModel.swift */,
+				F6D66FD185B2FD3C1B63321C /* AppModel+Attendance.swift */,
 				8D33E006F2D7B8167B66B367 /* AppModel+Device.swift */,
 				046236AEA74B5116EF135B85 /* AppModel+More.swift */,
 				1249D07F1E4925B83BF9B0B8 /* AppModel+Pages.swift */,
@@ -268,10 +274,10 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		"TEMP_636A0FC3-D083-4784-9B57-CB341A9475D1" /* SOR-iOS */ = {
+		"TEMP_65A6C0EF-6619-4A07-9155-5487D328D10E" /* SOR-iOS */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_610A0FD4-8B01-4C23-85B2-70D97915853C" /* Config.xcconfig */,
+				"TEMP_58BA1640-C279-491C-B05B-9C934277F68A" /* Config.xcconfig */,
 			);
 			path = "SOR-iOS";
 			sourceTree = "<group>";
@@ -403,6 +409,7 @@
 				27C95FE7C4A4E11BF26A25D4 /* ActionItemsView.swift in Sources */,
 				A14A944A57467CB392369F4F /* AddPeopleView.swift in Sources */,
 				2D073F8AB199F3D44A88C300 /* AnalyticsView.swift in Sources */,
+				662AD1607E1F3E759F1FD477 /* AppModel+Attendance.swift in Sources */,
 				8F226B28564352205728512E /* AppModel+Device.swift in Sources */,
 				30EEF68AD65051C2AB8B2567 /* AppModel+More.swift in Sources */,
 				EF97BABC30A9B3B7EE62D43C /* AppModel+Pages.swift in Sources */,
@@ -426,6 +433,7 @@
 				F6A89DA578984E51C97E0582 /* SORApp.swift in Sources */,
 				D3C987F04374868BA25D85BE /* SafetyViews.swift in Sources */,
 				F2B69B2DCB1CE21DDDF340AC /* SignInView.swift in Sources */,
+				BA4D3FD551AE78528D10CC14 /* TakeAttendanceView.swift in Sources */,
 				05965473CB5814985B9390CE /* TaskDetailView.swift in Sources */,
 				B669ED01C691E16E8B58529C /* TasksView.swift in Sources */,
 				8513B57940BA6117D496B716 /* TeamCalendar.swift in Sources */,
@@ -451,7 +459,7 @@
 /* Begin XCBuildConfiguration section */
 		250D6B3BA437BE1BE9BE971E /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_610A0FD4-8B01-4C23-85B2-70D97915853C" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_58BA1640-C279-491C-B05B-9C934277F68A" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(WIDGET_ENTITLEMENTS)";
@@ -471,7 +479,7 @@
 		};
 		2E391173AC58FA6CD74EEDF8 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_610A0FD4-8B01-4C23-85B2-70D97915853C" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_58BA1640-C279-491C-B05B-9C934277F68A" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -544,7 +552,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -558,7 +566,7 @@
 		};
 		7E90536DEBD3F51D5621A134 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_610A0FD4-8B01-4C23-85B2-70D97915853C" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_58BA1640-C279-491C-B05B-9C934277F68A" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -625,7 +633,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -638,7 +646,7 @@
 		};
 		F0BC86EB6C9C401F052D1AAB /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_610A0FD4-8B01-4C23-85B2-70D97915853C" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_58BA1640-C279-491C-B05B-9C934277F68A" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(WIDGET_ENTITLEMENTS)";

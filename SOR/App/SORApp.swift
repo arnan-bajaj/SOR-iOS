@@ -43,7 +43,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// Tapping one opens what it's about (the bot puts the website path in `path`).
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         guard let path = response.notification.request.content.userInfo["path"] as? String else { return }
-        await MainActor.run { AppModel.shared?.open(path: path) }
+        await MainActor.run {
+            if let model = AppModel.shared { model.open(path: path) } else { AppModel.pendingPath = path }
+        }
     }
 }
 
@@ -67,6 +69,7 @@ struct SORApp: App {
                 .task {
                     AppModel.shared = model
                     model.start()
+                    if let path = AppModel.pendingPath { AppModel.pendingPath = nil; model.open(path: path) }
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {

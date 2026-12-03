@@ -78,6 +78,11 @@ final class AppModel {
     var subteamDocs: [String: Doc] = [:]
     @ObservationIgnored var photoCache: [String: UIImage] = [:]
     var femaleByUid: [String: Bool] = [:]
+    /// Set by a tapped notification or link, then taken by the tab bar and the Meetings page.
+    var requestedTab: AppTab?
+    var requestedMeetingsPage: String?
+    /// A notification tapped before the app finished starting.
+    @ObservationIgnored static var pendingPath: String?
 
     /// Must match OWNER_EMAILS in index.html and isAutoAdmin() in firestore.rules.
     static let ownerEmails = ["rishik.kasula42@gmail.com", "arnanbajaj@gmail.com"]

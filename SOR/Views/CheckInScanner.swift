@@ -101,7 +101,22 @@ struct LinkSheet: View {
         switch link {
         case .meeting(let id):
             if let e = model.events.first(where: { $0.id == id }) { MeetingDetailView(event: e) }
-            else { wrap { WebPageView(title: "Signups", path: "signups/\(id)") } }
+            else if model.loaded.contains("calendar") || model.demo {
+                wrap { ContentUnavailableView("This meeting isn't on the calendar", systemImage: "calendar.badge.exclamationmark", description: Text("It may have been moved or removed.")) }
+            } else { wrap { VStack(spacing: 12) { ProgressView(); Text("Loading the meeting…").foregroundStyle(.secondary) }.frame(maxWidth: .infinity, maxHeight: .infinity) } }
+        case .page(let name):
+            wrap {
+                switch name {
+                case "attendance": TakeAttendanceView()
+                case "team": TeamView()
+                case "analytics": AnalyticsView()
+                case "timeline": SeasonTimelineView()
+                case "archive": ArchiveView()
+                case "reports": ReportsView()
+                case "boardroom": BoardRoomView()
+                default: ActionItemsView()
+                }
+            }
         case .task(let id):
             wrap { TaskDetailView(taskId: id) }
         case .action(let id):

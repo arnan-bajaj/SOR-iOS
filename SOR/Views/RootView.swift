@@ -91,6 +91,10 @@ struct MainTabs: View {
         // Create is a real tab (the new-task form), so the tab bar's glass lands on it instead of bouncing back
         // when a sheet opens. Cancel or Add goes back to where you were.
         .onChange(of: tab) { _, new in if new != .create { lastTab = new } }
+        .onChange(of: model.requestedTab) { _, new in
+            if let new { tab = new; model.requestedTab = nil }
+        }
+        .onAppear { if let new = model.requestedTab { tab = new; model.requestedTab = nil } }
         .sheet(item: Binding(get: { model.openLink }, set: { model.openLink = $0 })) { LinkSheet(link: $0) }
         .sheet(isPresented: Binding(get: { model.showHelper }, set: { model.showHelper = $0 })) { HelperView(helper: helper) }
         #if DEBUG

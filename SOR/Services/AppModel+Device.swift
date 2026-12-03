@@ -11,12 +11,14 @@ enum AppLink: Identifiable, Hashable {
     case action(String)
     case meeting(String)
     case web(String)
+    case page(String)
     var id: String {
         switch self {
         case .task(let x): "task/\(x)"
         case .action(let x): "action/\(x)"
         case .meeting(let x): "meeting/\(x)"
         case .web(let x): "web/\(x)"
+        case .page(let x): "page/\(x)"
         }
     }
 }
@@ -108,13 +110,24 @@ extension AppModel {
 
     func open(path raw: String) {
         let parts = raw.split(separator: "/").map(String.init)
-        guard let first = parts.first else { return }
+        guard let first = parts.first else { requestedTab = .home; return }
         let arg = parts.count > 1 ? parts[1].removingPercentEncoding ?? parts[1] : ""
         switch (first, arg.isEmpty) {
         case ("task", false): openLink = .task(arg)
         case ("action", false): openLink = .action(arg)
         case ("signups", false): openLink = .meeting(arg)
         case ("checkin", false): Task { await checkIn(code: arg) }
+        case ("attendance", _) where isLead: openLink = .page("attendance")
+        case ("attendance", _): requestedMeetingsPage = "Attendance"; requestedTab = .meetings
+        case ("team", _), ("analytics", _), ("timeline", _), ("archive", _), ("reports", _), ("actions", _):
+            openLink = .page(first)
+        case ("boardroom", _), ("board-room", _): openLink = .page("boardroom")
+        case ("signups", _): requestedMeetingsPage = "Signups"; requestedTab = .meetings
+        case ("calendar", _), ("meetings", _): requestedMeetingsPage = "Calendar"; requestedTab = .meetings
+        case ("agendas", _): requestedMeetingsPage = "Agendas"; requestedTab = .meetings
+        case ("tasks", _): requestedTab = .tasks
+        case ("you", _), ("settings", _), ("notifications", _): requestedTab = .you
+        case ("home", _): requestedTab = .home
         default: openLink = .web(parts.joined(separator: "/"))
         }
     }

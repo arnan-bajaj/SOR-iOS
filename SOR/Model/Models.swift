@@ -324,8 +324,11 @@ struct Mark: Identifiable, Hashable {
     var rosterId: String
     var name: String
     var kind: String
+    var source: String
+    var at: Double
     init(id: String, _ d: Doc) {
         self.id = id
+        source = d.str("source"); at = d.num("at")
         uid = d.str("uid"); rosterId = d.str("rosterId"); name = d.str("name"); kind = d.str("kind")
         meetingId = d.str("meetingId")
         date = d.str("date")
