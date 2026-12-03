@@ -32,6 +32,10 @@ enum AppVersion {
 }
 
 extension AppModel {
+    /// Where the Update button goes unless an owner types another link.
+    static let appStoreURL = "https://apps.apple.com/app/id6838974108"
+    static let apkURL = "https://github.com/arnan-bajaj/SOR-Android/releases/latest/download/sor-team.apk"
+
     /// Only the two team owners may ask everyone to update. Matches isOwner() in firestore.rules.
     var isOwner: Bool { !demo && Self.ownerEmails.contains(authEmail) }
 

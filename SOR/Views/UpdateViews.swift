@@ -16,7 +16,7 @@ struct UpdateRequiredView: View {
                     .multilineTextAlignment(.center).foregroundStyle(.secondary)
                 Text("You have \(AppModel.appVersion). You need \(r.minIos) or newer.").font(.footnote).foregroundStyle(.secondary)
                 Button {
-                    openURL(URL(string: r.iosUrl) ?? AppModel.site)
+                    openURL(URL(string: r.iosUrl.isEmpty ? AppModel.appStoreURL : r.iosUrl) ?? AppModel.site)
                 } label: { Text("Update").frame(maxWidth: 240) }
                     .buttonStyle(.borderedProminent).controlSize(.large).padding(.top, 6)
                 if model.isOwner {
@@ -81,8 +81,8 @@ struct RequireUpdateView: View {
             ios = r.minIos.isEmpty ? AppModel.appVersion : r.minIos
             android = r.minAndroid.isEmpty ? AppModel.appVersion : r.minAndroid
             message = r.message; iosUrl = r.iosUrl; androidUrl = r.androidUrl
-            if androidUrl.isEmpty { androidUrl = AppModel.site.absoluteString }
-            if iosUrl.isEmpty { iosUrl = AppModel.site.absoluteString }
+            if androidUrl.isEmpty { androidUrl = AppModel.apkURL }
+            if iosUrl.isEmpty { iosUrl = AppModel.appStoreURL }
         }
         .confirmationDialog("Lock everyone below these versions out until they update?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Require update", role: .destructive) { send() }
