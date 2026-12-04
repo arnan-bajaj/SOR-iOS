@@ -73,6 +73,7 @@ final class AppModel {
     /// reports/{id}: admins only (AppModel+Safety)
     var reports: [Report] = []
     var presence: [PresenceEntry] = []
+    var broadcasts: [Broadcast] = []
     @ObservationIgnored var presenceTask: Task<Void, Never>?
     /// People you've blocked, on this phone (AppModel+Safety)
     var blockedUids: Set<String> = []
@@ -579,9 +580,12 @@ final class AppModel {
         stopTeam()
         // Each can be refused until the rules let people delete their own documents; the account still goes.
         try? await db.document("arrivals/\(Day.iso())__\(me)").delete()
+        presenceTask?.cancel(); presenceTask = nil
+        try? await db.document("presence/\(me)").delete()
         try? await db.document("userDetails/\(me)").delete()
         try? await db.document("users/\(me)").delete()
         try await user.delete()
+        UserDefaults.standard.removeObject(forKey: "privacyAgreed") // a new account agrees again
         GIDSignIn.sharedInstance.signOut()
     }
 

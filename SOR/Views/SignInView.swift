@@ -5,6 +5,8 @@ struct SignInView: View {
     @State private var busy = false
     @State private var privacy: URL?
     @State private var otherSignIn = false
+    /// Ticked before the first sign-in on this phone; it stays ticked after that
+    @AppStorage("privacyAgreed") private var agreed = false
 
     var body: some View {
         ZStack {
@@ -17,6 +19,9 @@ struct SignInView: View {
                 Text("Tasks, meetings and check-ins for FRC 6059 System Overload.")
                     .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 8).padding(.horizontal, 32)
                 Spacer()
+                Toggle(isOn: $agreed) { Text("I agree to the Privacy Policy").font(.subheadline.weight(.medium)) }
+                    .toggleStyle(CheckToggleStyle())
+                    .padding(.bottom, 8)
                 Button {
                     busy = true
                     Task { await model.signIn(); busy = false }
@@ -32,12 +37,13 @@ struct SignInView: View {
                         label.foregroundStyle(.black).background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                 }
-                .disabled(busy)
+                .disabled(busy || !agreed)
+                .opacity(agreed ? 1 : 0.5)
                 .padding(.horizontal, 24)
                 Text("Use the Google account you use for the team. A Board member approves new people.")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 14).padding(.horizontal, 32)
                 HStack(spacing: 18) {
-                    Button("Other sign-in") { otherSignIn = true }
+                    Button("Other sign-in") { otherSignIn = true }.disabled(!agreed)
                     Button("Look around the demo") { model.startDemo() }
                 }
                 .font(.subheadline.weight(.semibold))
@@ -54,6 +60,22 @@ struct SignInView: View {
         }
         .sheet(item: $privacy) { SafariView(url: $0).ignoresSafeArea() }
         .sheet(isPresented: $otherSignIn) { EmailSignInView() }
+    }
+}
+
+/// A tick box with its label beside it.
+private struct CheckToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 10) {
+                Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
+                    .font(.title3).foregroundStyle(configuration.isOn ? Color.accentColor : .secondary)
+                configuration.label.foregroundStyle(.primary)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }
 }
 

@@ -42,6 +42,8 @@ struct Person: Identifiable, Hashable {
     var subteamIds: [String]
     var onboardedAt: Double
     var slackId: String
+    /// Kinds of notification turned off (missing = on), as in PushKind
+    var push: [String: Bool]
 
     init(id: String, _ d: Doc) {
         self.id = id
@@ -53,7 +55,10 @@ struct Person: Identifiable, Hashable {
         subteamIds = d.strs("subteamIds")
         onboardedAt = d.num("onboardedAt")
         slackId = d.str("slackId")
+        push = (d["push"] as? Doc)?.compactMapValues { $0 as? Bool } ?? [:]
     }
+
+    func wantsPush(_ kind: PushKind) -> Bool { push[kind.rawValue] ?? true }
 
     var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
     var isStudent: Bool { !["parent", "mentor"].contains(memberType) }

@@ -65,7 +65,7 @@ robotics,FRC,FIRST,team,tasks,kanban,meetings,signups,attendance,check-in,action
 - **Support URL:** https://team.systemoverload.org/support
 - **Marketing URL:** https://team.systemoverload.org (optional)
 - **Copyright:** `2026 System Overload Robotics`
-- **Version:** 1.0.1 · **Build:** 202611251159 (or newer)
+- **Version:** 1.1 · **Build:** 202612031946 (or newer)
 
 ## App Review Information
 
@@ -136,9 +136,11 @@ For every type below: **Linked to the user: Yes. Used for tracking: No. Purpose:
 | User Content | Other User Content | Tasks, comments, action items, check-ins, helper messages |
 | Identifiers | User ID | The account's ID in the team database |
 | Identifiers | Device ID | The push-notification token for this phone |
+| Usage Data | Product Interaction | When the app was open and for how long (Who's Online; only the two owners see it). Added in 1.0.3 |
+| Diagnostics | Other Diagnostic Data | Phone model, system version and app version, same place |
 | Sensitive Info | Sensitive Info | Optional answer to "Do you identify as female?" (used to make sure meetings have the right adults; only the person and team leads can see it) |
 
-Not collected: location, health, financial info, contacts, browsing or search history, purchases, usage data, diagnostics, advertising data.
+Not collected: location, health, financial info, contacts, browsing or search history, purchases, advertising data.
 
 **Privacy Policy URL:** https://team.systemoverload.org/privacy
 

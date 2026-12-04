@@ -26,7 +26,7 @@ enum AppLink: Identifiable, Hashable {
 /// The kinds of notification someone can turn off (users/{uid}.push.<kind> = false). The bot reads the same names
 /// (slack-bot/lib/push.mjs).
 enum PushKind: String, CaseIterable, Identifiable {
-    case tasks, comments, actions, reminders, meetings, team
+    case tasks, comments, actions, reminders, meetings, announcements, team
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -35,6 +35,7 @@ enum PushKind: String, CaseIterable, Identifiable {
         case .actions: "Action items for you"
         case .reminders: "Due-date reminders"
         case .meetings: "Meetings you signed up for"
+        case .announcements: "Team announcements"
         case .team: "Approvals"
         }
     }
@@ -45,6 +46,7 @@ enum PushKind: String, CaseIterable, Identifiable {
         case .actions: "When you're given an action item at a meeting."
         case .reminders: "Along the way to a due date, and the morning after it's missed."
         case .meetings: "An hour before a meeting you signed up for."
+        case .announcements: "Messages the team's app owners send to everyone."
         case .team: "You're approved, or (for admins) someone is waiting to be."
         }
     }

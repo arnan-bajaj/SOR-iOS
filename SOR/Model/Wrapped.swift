@@ -155,6 +155,37 @@ struct BadgeProgress: Identifiable {
 @MainActor final class WrappedCache {
     static let shared = WrappedCache()
     var stats: [String: (at: Date, value: WrappedStats)] = [:]
+    /// Today's copy of the team's attendance
+    var team: (day: String, uid: String, value: TeamAttendance)?
+}
+
+/// The team's attendance, roster and your signups, from seasonCache/attendance: one document the server makes once a day
+/// (site-server/lib/season-cache.mjs), so Wrapped and Badges cost one read instead of the whole attendance collection.
+struct TeamAttendance {
+    var marks: [Mark] = []
+    var roster: [RosterPerson] = []
+    var signups: [Signup] = []
+
+    init?(json: String, uid: String) {
+        guard let d = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? Doc,
+              let meetings = d["meetings"] as? [[Any]], let people = d["people"] as? [[String]], let statuses = d["statuses"] as? [String],
+              let packed = d["marks"] as? [[Int]] else { return nil }
+        let meeting: (Int) -> Doc = { i in
+            let m = meetings[i]
+            return ["meetingId": m[0], "date": m[1], "title": m[2], "online": (m[3] as? Int) == 1]
+        }
+        marks = packed.enumerated().map { i, m in
+            var doc = meeting(m[0])
+            doc["uid"] = people[m[1]][0]; doc["rosterId"] = people[m[1]][1]; doc["status"] = statuses[m[2]]
+            return Mark(id: "\(i)", doc)
+        }
+        roster = d.docs("roster").map { RosterPerson(id: $0.str("id"), $0) }
+        signups = ((d["signups"] as? Doc)?[uid] as? [Int] ?? []).map { i in
+            var doc = meeting(i)
+            doc["uid"] = uid
+            return Signup(id: "\(i)", doc)
+        }
+    }
 }
 
 extension AppModel {
@@ -182,7 +213,16 @@ extension AppModel {
         return d
     }
 
-    /// gather() in mod-wrapped. Past seasons' attendance isn't kept loaded, so it's read once here, with your signups.
+    private func teamAttendance() async -> TeamAttendance? {
+        if let hit = WrappedCache.shared.team, hit.day == Day.iso(), hit.uid == uid { return hit.value }
+        let me = uid
+        guard let json = try? await db.document("seasonCache/attendance").getDocument().data()?.str("json"),
+              let value = TeamAttendance(json: json, uid: me) else { return nil }
+        WrappedCache.shared.team = (Day.iso(), me, value)
+        return value
+    }
+
+    /// gather() in mod-wrapped.
     private func gatherWrapped(_ season: Season) async throws -> WrappedStats {
         let me = uid
         let live = season.id == currentSeason.id
@@ -197,16 +237,10 @@ extension AppModel {
             marks = teamMarks
             mySignups = signups.filter { $0.uid == me }
         } else {
-            let base = db.collection("attendance").whereField("date", isGreaterThanOrEqualTo: from)
-            let q = live ? base : base.whereField("date", isLessThanOrEqualTo: season.end)
-            async let m = try? q.getDocuments()
-            async let r = loaded.contains("roster") ? nil : try? db.collection("roster").getDocuments()
-            async let s = try? db.collection("signups").whereField("uid", isEqualTo: me).getDocuments()
-            let (ms, rs, ss) = await (m, r, s)
-            // Marks you can't read for others still include your own
-            marks = ms.map { $0.documents.map { Mark(id: $0.documentID, $0.data()) } } ?? (myMarks.isEmpty ? nil : myMarks)
-            if let rs { people = rs.documents.map { RosterPerson(id: $0.documentID, $0.data()) } }
-            mySignups = ss?.documents.map { Signup(id: $0.documentID, $0.data()) } ?? signups.filter { $0.uid == me }
+            let team = await teamAttendance()
+            marks = team?.marks ?? (myMarks.isEmpty ? nil : myMarks) // not made yet: just your own
+            if let team { people = team.roster }
+            mySignups = team?.signups ?? signups.filter { $0.uid == me }
         }
         let name = profile?.name ?? authName
         let mine = people.first { $0.uid == me } ?? people.first { r in r.uid.isEmpty && ([r.name] + r.aliases).contains { Self.normName($0) == Self.normName(name) && !Self.normName(name).isEmpty } }
