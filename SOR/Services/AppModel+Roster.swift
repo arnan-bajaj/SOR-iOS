@@ -44,6 +44,17 @@ extension AppModel {
         }
     }
 
+    /// Add someone's list: the roster, plus anyone signed up for this meeting who isn't on it (an account that
+    /// signed itself up, or a roster entry since removed), so a lead can unselect them.
+    func pickerPeople(for meetingId: String) -> [Who] {
+        var people = rosterPeople
+        for s in signups where s.meetingId == meetingId && !people.contains(where: { $0.key == s.uid || (!s.rosterId.isEmpty && $0.rosterId == s.rosterId) }) {
+            let name = person(s.uid)?.name ?? (s.name.isEmpty ? "Someone" : s.name)
+            people.append(Who(key: s.uid, uid: s.uid.hasPrefix("r-") ? "" : s.uid, rosterId: s.rosterId, name: name, kind: s.kind, femaleAdult: s.femaleAdult))
+        }
+        return people
+    }
+
     /// The signup that is this person's, by account or roster entry.
     func signup(of w: Who, at meetingId: String) -> Signup? {
         signups.first { $0.meetingId == meetingId && ($0.uid == w.key || (!w.rosterId.isEmpty && $0.rosterId == w.rosterId)) }

@@ -9,7 +9,7 @@ struct AddPeopleView: View {
     @State private var busy: Set<String> = []
 
     var body: some View {
-        let everyone = model.rosterPeople.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
+        let everyone = model.pickerPeople(for: shift.id).filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         let groups: [(String, String)] = [("student", "Students"), ("parent", "Parents"), ("mentor", "Mentors")]
         NavigationStack {
             List {
