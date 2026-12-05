@@ -169,7 +169,7 @@ struct SignupsPage: View {
         let shifts = model.upcomingShifts(weeks: weeks)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
-                Text(model.signsUpInApp ? "Tap a meeting to volunteer, and see if it has enough adults."
+                Text(model.signsUpInApp ? "Parents and mentors sign up on the volunteer sheet. Tap a meeting to open it, and see if it has enough adults."
                                         : "Students sign up in Slack: react to the week's post in #meeting-signups. It shows up here right away.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if !model.loaded.contains("calendar") || !model.loaded.contains("signups") { SkeletonRows(count: 5) }
@@ -410,7 +410,6 @@ struct MeetingDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     let event: CalEvent
-    @State private var busy = false
     @State private var addingPeople = false
 
     var body: some View {
@@ -492,22 +491,19 @@ struct MeetingDetailView: View {
         return r.isEmpty ? "" : ": \(r)"
     }
 
-    /// Students sign up in Slack (the bot copies it to the board); parents and mentors sign up right here.
+    /// Students sign up in Slack, parents and mentors on the volunteer sheet; the bot copies both to the board.
     @ViewBuilder private func signupAction(_ sh: Shift?) -> some View {
         if sh?.cancelled == true {
             Text("This meeting is cancelled.").foregroundStyle(.secondary)
-        } else if model.signsUpInApp, let sh {
-            Button {
-                busy = true
-                Task { await model.toggleSignup(sh); busy = false }
-            } label: {
-                HStack {
-                    Label(model.amGoing(sh.id) ? "You're volunteering" : "I'll volunteer", systemImage: model.amGoing(sh.id) ? "checkmark.circle.fill" : "hand.raised.fill")
-                    Spacer()
-                    if busy { ProgressView() } else if model.amGoing(sh.id) { Text("Undo").foregroundStyle(.secondary) }
-                }
+        } else if model.signsUpInApp {
+            if model.amGoing(event.id) {
+                Label("You're volunteering", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            } else if let url = model.signupSheetURL {
+                Link(destination: url) { Label("Sign up on the sheet", systemImage: "hand.raised.fill") }
+                Text("Opens the volunteer sheet. Write your name under this meeting's date; it shows here within 10 minutes.").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Text("Sign-up sheet not set yet").foregroundStyle(.secondary)
             }
-            .disabled(busy)
         } else if model.amGoing(event.id) {
             Label("You're going", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         } else if let url = model.slackSignupURL(event.id) {

@@ -195,6 +195,13 @@ final class AppModel {
         return events.first { !$0.allDay && !$0.place.isEmpty && !isCancelled($0) && $0.start - 3_600_000 <= now && now <= $0.end }
     }
     var imHere: Bool { arrivals.contains { $0.id == "\(Day.iso())__\(uid)" } }
+    /// The volunteer sheet parents and mentors sign up on, from settings/signupSheet (admins set it on the website;
+    /// the Slack bot copies the names onto the board every 10 minutes).
+    var signupSheetURL: URL? {
+        let url = settings["signupSheet"]?.str("url") ?? ""
+        guard url.hasPrefix("https://docs.google.com/spreadsheets/d/") else { return nil }
+        return URL(string: url)
+    }
     /// The Slack post that covers a meeting, from settings/slackSignups (kept by the bot).
     func slackSignupURL(_ meetingId: String) -> URL? {
         guard let m = (settings["slackSignups"]?["meetings"] as? Doc)?[meetingId] as? Doc else { return nil }
