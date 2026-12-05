@@ -39,6 +39,10 @@ final class AppModel {
     var toast: String?
     /// Saving the first-time answers failed: let them in anyway, like the website does.
     var askSkipped = false
+    /// A parent tapped Skip for now on Link your Slack (asked again next launch, like the website).
+    var slackLinkSkipped = false
+    /// Link your Slack was on screen, so its closing means Slack just got linked.
+    var slackLinkShown = false
     /// Your users/{uid} document as stored (push settings live in it).
     var profileDoc: Doc = [:]
     var openLink: AppLink?
@@ -266,6 +270,7 @@ final class AppModel {
 
     func signOut() {
         if demo { leaveDemo(); return }
+        slackLinkSkipped = false
         Task {
             await setPresence(false)
             await forgetPushToken() // while still signed in, so the rules allow it

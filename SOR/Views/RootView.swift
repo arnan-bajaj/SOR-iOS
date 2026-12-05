@@ -11,13 +11,23 @@ struct RootView: View {
             case .signedOut: SignInView()
             case .onboarding: OnboardingView()
             case .pending: PendingView()
-            case .ready: if model.updateRequired { UpdateRequiredView() } else { MainTabs() }
+            case .ready:
+                if model.updateRequired { UpdateRequiredView() }
+                else if model.needsSlackLink { SlackLinkView() }
+                else { MainTabs() }
             case .failed(let message): FailedView(message: message)
             }
         }
         .modifier(ToastModifier())
         .fontDesign(.rounded)
         .animation(.easeInOut(duration: 0.25), value: model.phase)
+        .animation(.easeInOut(duration: 0.25), value: model.needsSlackLink)
+        .onChange(of: model.needsSlackLink) { _, now in
+            if !now && model.slackLinkShown && !(model.profile?.slackId.isEmpty ?? true) {
+                model.toast = "Slack is linked. Sign up for meetings by reacting to the week's post in #meeting-signups."
+            }
+            if !now { model.slackLinkShown = false }
+        }
     }
 }
 

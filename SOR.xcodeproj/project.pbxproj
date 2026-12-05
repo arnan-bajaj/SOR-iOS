@@ -23,10 +23,12 @@
 		396A2BB112FC6EA9102614E9 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C864230BA4A8020DA4339A52 /* RootView.swift */; };
 		479A3DC7E49C80F4B68D2372 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 4FE906D9E383E838926D6D14 /* GoogleSignIn */; };
 		4C55862BE34AB9F2F09C7726 /* AppModel+Broadcast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1504CF5403B47564135C2F41 /* AppModel+Broadcast.swift */; };
+		500D97C9359E5BA5F3E8A508 /* AppModel+SlackLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15AE2A0540A4D39CC68ABC8B /* AppModel+SlackLink.swift */; };
 		5C57CCFF2117E041557A722D /* NotifyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 860B0C18994590941C15F0B7 /* NotifyViews.swift */; };
 		5E3A6DF145E4FCC65E4E2FB8 /* BoardRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6725986A563508FACE1F08A2 /* BoardRoomView.swift */; };
 		5ECB473424008254FC6A28AE /* Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F36271FDFF9D627D2A062795 /* Helper.swift */; };
 		61001370F0D2E05B4566CD8A /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86007E843D01A1D66C7B3686 /* Components.swift */; };
+		632D233BBDD8CA0D32C67ACC /* SlackLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 593A5D1B2BC2B086DE1A9423 /* SlackLinkView.swift */; };
 		64A38C674EFAE040862F2232 /* UpdateViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBC9485B5A585C8C6AD272AE /* UpdateViews.swift */; };
 		662AD1607E1F3E759F1FD477 /* AppModel+Attendance.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6D66FD185B2FD3C1B63321C /* AppModel+Attendance.swift */; };
 		671FE0CE7001256E192E82F7 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F32931F7BE6F891F885578 /* HomeView.swift */; };
@@ -98,6 +100,7 @@
 		13173CAA112BAC20907E3929 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		1501D499858D7FF81FCB1502 /* ActionItemDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionItemDetailView.swift; sourceTree = "<group>"; };
 		1504CF5403B47564135C2F41 /* AppModel+Broadcast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Broadcast.swift"; sourceTree = "<group>"; };
+		15AE2A0540A4D39CC68ABC8B /* AppModel+SlackLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+SlackLink.swift"; sourceTree = "<group>"; };
 		1841CA3FF5DD6A54219580FE /* SafetyViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetyViews.swift; sourceTree = "<group>"; };
 		293EA7BD624D2AB1A5ED30DA /* WrappedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WrappedView.swift; sourceTree = "<group>"; };
 		2EC039463374D60EF1EA6266 /* MeetingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingsView.swift; sourceTree = "<group>"; };
@@ -106,6 +109,7 @@
 		4943BC5B52BFA838E9846818 /* SORApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SORApp.swift; sourceTree = "<group>"; };
 		4DD7545097BAFE31C9AF2606 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		4E67E1174DA28303B3365624 /* SORWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SORWidget.entitlements; sourceTree = "<group>"; };
+		593A5D1B2BC2B086DE1A9423 /* SlackLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlackLinkView.swift; sourceTree = "<group>"; };
 		59B9E31399055C050F8CC270 /* WebPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebPageView.swift; sourceTree = "<group>"; };
 		5AF406967C6DF79FE2068083 /* AppModel+Safety.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Safety.swift"; sourceTree = "<group>"; };
 		5E5CAD73AA76E68BCF445090 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
@@ -146,7 +150,7 @@
 		F36271FDFF9D627D2A062795 /* Helper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helper.swift; sourceTree = "<group>"; };
 		F6D66FD185B2FD3C1B63321C /* AppModel+Attendance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Attendance.swift"; sourceTree = "<group>"; };
 		F71A667531D9645724A36E12 /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
-		"TEMP_E56702B5-DB2D-47A0-B1EC-402A575CA9F7" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_8E270538-C2E2-4E7F-B06C-419AB144E7EE" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -201,6 +205,7 @@
 				C864230BA4A8020DA4339A52 /* RootView.swift */,
 				1841CA3FF5DD6A54219580FE /* SafetyViews.swift */,
 				5E5CAD73AA76E68BCF445090 /* SignInView.swift */,
+				593A5D1B2BC2B086DE1A9423 /* SlackLinkView.swift */,
 				E4CDD2747AB5FFAB77C75E08 /* TakeAttendanceView.swift */,
 				F0390168978230B77939250E /* TaskDetailView.swift */,
 				0A206287E1527502DC8F9BEA /* TasksView.swift */,
@@ -270,6 +275,7 @@
 				D7342101104BA66CE97770E7 /* AppModel+Presence.swift */,
 				7586372F11CC45CE4E24B8B8 /* AppModel+Roster.swift */,
 				5AF406967C6DF79FE2068083 /* AppModel+Safety.swift */,
+				15AE2A0540A4D39CC68ABC8B /* AppModel+SlackLink.swift */,
 				BB6EAFA64C1D022C094B82A7 /* AppModel+Team.swift */,
 				734875D613ECFC64A3AA4A81 /* AppModel+Update.swift */,
 				F71A667531D9645724A36E12 /* DemoData.swift */,
@@ -298,10 +304,10 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		"TEMP_EB5F5F2C-6C48-49D9-B108-C0487FF50831" /* SOR-iOS */ = {
+		"TEMP_DB1CBC4E-AAAD-43F2-ADAF-B382FF88AAC1" /* SOR-iOS */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_E56702B5-DB2D-47A0-B1EC-402A575CA9F7" /* Config.xcconfig */,
+				"TEMP_8E270538-C2E2-4E7F-B06C-419AB144E7EE" /* Config.xcconfig */,
 			);
 			path = "SOR-iOS";
 			sourceTree = "<group>";
@@ -441,6 +447,7 @@
 				CCBE56E06DA9EFED34318959 /* AppModel+Presence.swift in Sources */,
 				E72DA2676D12D89AF076EA1F /* AppModel+Roster.swift in Sources */,
 				AAC1FE0E8A2421EC8EB7FFF1 /* AppModel+Safety.swift in Sources */,
+				500D97C9359E5BA5F3E8A508 /* AppModel+SlackLink.swift in Sources */,
 				C43C1845F0603EFE77C92927 /* AppModel+Team.swift in Sources */,
 				90418FCF1ECAE4B27B7480CD /* AppModel+Update.swift in Sources */,
 				DB9EAD02C09D71469A27F364 /* AppModel.swift in Sources */,
@@ -462,6 +469,7 @@
 				F6A89DA578984E51C97E0582 /* SORApp.swift in Sources */,
 				D3C987F04374868BA25D85BE /* SafetyViews.swift in Sources */,
 				F2B69B2DCB1CE21DDDF340AC /* SignInView.swift in Sources */,
+				632D233BBDD8CA0D32C67ACC /* SlackLinkView.swift in Sources */,
 				BA4D3FD551AE78528D10CC14 /* TakeAttendanceView.swift in Sources */,
 				05965473CB5814985B9390CE /* TaskDetailView.swift in Sources */,
 				B669ED01C691E16E8B58529C /* TasksView.swift in Sources */,
@@ -491,7 +499,7 @@
 /* Begin XCBuildConfiguration section */
 		250D6B3BA437BE1BE9BE971E /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E56702B5-DB2D-47A0-B1EC-402A575CA9F7" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_8E270538-C2E2-4E7F-B06C-419AB144E7EE" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(WIDGET_ENTITLEMENTS)";
@@ -511,7 +519,7 @@
 		};
 		2E391173AC58FA6CD74EEDF8 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E56702B5-DB2D-47A0-B1EC-402A575CA9F7" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_8E270538-C2E2-4E7F-B06C-419AB144E7EE" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -598,7 +606,7 @@
 		};
 		7E90536DEBD3F51D5621A134 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E56702B5-DB2D-47A0-B1EC-402A575CA9F7" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_8E270538-C2E2-4E7F-B06C-419AB144E7EE" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -678,7 +686,7 @@
 		};
 		F0BC86EB6C9C401F052D1AAB /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E56702B5-DB2D-47A0-B1EC-402A575CA9F7" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_8E270538-C2E2-4E7F-B06C-419AB144E7EE" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(WIDGET_ENTITLEMENTS)";
