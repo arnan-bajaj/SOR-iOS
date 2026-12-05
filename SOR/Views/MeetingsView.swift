@@ -477,15 +477,6 @@ struct MeetingDetailView: View {
                         PersonAvatar(id: s.uid, size: 28)
                         Text(model.person(s.uid)?.name ?? s.name)
                         if s.femaleAdult { Text("F").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }
-                        if model.isLead {
-                            Spacer()
-                            // A visible button, not just the swipe: leads couldn't find how to take someone off
-                            Button(role: .destructive) { model.removeSignup(s) } label: {
-                                Image(systemName: "minus.circle.fill").foregroundStyle(.red).imageScale(.large)
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel("Take \(model.person(s.uid)?.name ?? s.name) off")
-                        }
                     }
                     .swipeActions {
                         if model.isLead { Button("Remove", role: .destructive) { model.removeSignup(s) } }
