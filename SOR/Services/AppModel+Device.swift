@@ -145,6 +145,15 @@ extension AppModel {
             .filter { !$0.online && !$0.cancelled && !$0.isBoardMeeting && !marked.contains($0.id) && $0.date >= seasonFrom }
     }
 
+    /// When check-in will open (half an hour before the start) for a meeting that isn't open yet but would be in
+    /// openShifts once it is: in person, not canceled, not a Board meeting, this season, and you aren't marked yet.
+    func checkInOpens(_ e: CalEvent) -> Date? {
+        let opens = e.start - 30 * 60_000
+        guard !e.allDay, Date().timeIntervalSince1970 * 1000 < opens, let sh = shift(e.id),
+              !sh.online, !sh.cancelled, !sh.isBoardMeeting, sh.date >= seasonFrom, !myMarks.contains(where: { $0.meetingId == e.id }) else { return nil }
+        return Date(timeIntervalSince1970: opens / 1000)
+    }
+
     /// The code is checked by firestore.rules in the same write as the mark, so it never reaches the phone.
     /// Two meetings can overlap, and only the code says which one you're at.
     func checkIn(code raw: String) async {

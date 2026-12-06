@@ -113,7 +113,10 @@ struct HomeView: View {
     // MARK: At a meeting: check in, and "I'm here"
 
     private func hereCard(_ m: CalEvent) -> some View {
-        Group { if Look.isMetal { metalHereCard(m) } else { glassHereCard(m) } }
+        // Ticks every minute, so "Check-in opens at …" turns into the Check in button when the half hour before arrives
+        TimelineView(.everyMinute) { _ in
+            Group { if Look.isMetal { metalHereCard(m) } else { glassHereCard(m) } }
+        }
     }
 
     /// Liquid metal: the website's meeting card. Solid graphite with a chrome edge, "Now" in the accent, a green dot by
@@ -143,6 +146,9 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity).frame(height: 50).liquidMetal()
                 }
                 .buttonStyle(MetalPressStyle())
+            } else if let opens = model.checkInOpens(m) {
+                Label("Check-in opens at \(opens.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
             if model.imHere {
                 Label("The team knows you're here", systemImage: "hand.wave").font(.subheadline).foregroundStyle(.secondary)
@@ -163,6 +169,7 @@ struct HomeView: View {
                 .disabled(sendingHere)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)  // full width even when no button stretches it (after I'm here)
         .padding(18)
         .glass(16)
         // The meeting that's on right now gets a slow-moving metal edge; everything else keeps the still chrome line
@@ -197,6 +204,9 @@ struct HomeView: View {
                         .foregroundStyle(kindColor(m))
                 }
                 .buttonStyle(PressableStyle())
+            } else if let opens = model.checkInOpens(m) {
+                Label("Check-in opens at \(opens.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
+                    .font(.subheadline).foregroundStyle(.white.opacity(0.85))
             }
             if model.imHere {
                 Label("The team knows you're here", systemImage: "hand.wave.fill").font(.subheadline).foregroundStyle(.white.opacity(0.85))
@@ -213,6 +223,7 @@ struct HomeView: View {
                 .disabled(sendingHere)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)  // full width even when no button stretches it (after I'm here)
         .padding(18)
         .background(Brand.wash(kindColor(m)), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .shadow(color: kindColor(m).opacity(0.35), radius: 18, y: 10)

@@ -28,7 +28,9 @@ final class AppModel {
     var seasonDocs: [Season] = []
     var meetingExtras: [String: Doc] = [:]
     var arrivals: [Arrival] = []
-    var signups: [Signup] = []
+    var signups: [Signup] = [] { didSet { signupsByMeeting = Dictionary(grouping: signups, by: \.meetingId) } }
+    /// signups by meetingId, so Take Attendance doesn't scan every signup for every person.
+    var signupsByMeeting: [String: [Signup]] = [:]
     var myMarks: [Mark] = []
     var myFemale: Bool?
     var actionItems: [ActionItem] = []
@@ -70,7 +72,9 @@ final class AppModel {
     var boardAgendaDocs: [AgendaDoc] = []
     var googleDocs: [GoogleDoc] = []
     var boardGoogleDocs: [GoogleDoc] = []
-    var teamMarks: [Mark] = []
+    var teamMarks: [Mark] = [] { didSet { markIndex = MarkIndex(teamMarks) } }
+    /// teamMarks looked up by shift and person (Take Attendance and the students grid read it thousands of times a screen).
+    var markIndex = MarkIndex([])
     var isHelperReviewer = false
     var roster: [RosterPerson] = []
     var teamReminders: [TeamReminder] = []

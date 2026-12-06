@@ -37,21 +37,33 @@ extension AppModel {
     private func isMark(_ m: Mark, _ sh: Shift, _ w: Who) -> Bool {
         m.meetingId == sh.id && ((!w.uid.isEmpty && m.uid == w.uid) || (!w.rosterId.isEmpty && m.rosterId == w.rosterId))
     }
-    func markRecord(_ sh: Shift, _ w: Who) -> Mark? { teamMarks.first { isMark($0, sh, w) } }
+    func markRecord(_ sh: Shift, _ w: Who) -> Mark? {
+        (w.uid.isEmpty ? nil : markIndex.byShift["\(sh.id)|u:\(w.uid)"]) ?? (w.rosterId.isEmpty ? nil : markIndex.byShift["\(sh.id)|r:\(w.rosterId)"])
+    }
     func markStatus(_ sh: Shift, _ w: Who) -> MarkStatus? { markRecord(sh, w).flatMap { MarkStatus(rawValue: $0.status) } }
+
+    /// Every mark of one person: under their account and under their roster entry.
+    func markList(of w: Who) -> [Mark] {
+        let a = w.uid.isEmpty ? [] : markIndex.byPerson["u:\(w.uid)"] ?? []
+        let b = w.rosterId.isEmpty ? [] : markIndex.byPerson["r:\(w.rosterId)"] ?? []
+        if b.isEmpty { return a }
+        if a.isEmpty { return b }
+        let ids = Set(a.map(\.id))
+        return a + b.filter { !ids.contains($0.id) }
+    }
 
     /// meetingId → status for one person: marks under their account and under their roster entry.
     func marks(of w: Who) -> [String: MarkStatus] {
         var out: [String: MarkStatus] = [:]
-        for m in teamMarks {
-            guard (!w.uid.isEmpty && m.uid == w.uid) || (!w.rosterId.isEmpty && m.rosterId == w.rosterId), let st = MarkStatus(rawValue: m.status) else { continue }
+        for m in markList(of: w) {
+            guard let st = MarkStatus(rawValue: m.status) else { continue }
             if out[m.meetingId] == nil { out[m.meetingId] = st }
         }
         return out
     }
 
     func signedUp(_ sh: Shift, _ w: Who) -> Bool {
-        signups.contains { $0.meetingId == sh.id && (($0.uid == w.uid && !w.uid.isEmpty) || $0.uid == w.key || (!w.rosterId.isEmpty && $0.rosterId == w.rosterId)) }
+        (signupsByMeeting[sh.id] ?? []).contains { ($0.uid == w.uid && !w.uid.isEmpty) || $0.uid == w.key || (!w.rosterId.isEmpty && $0.rosterId == w.rosterId) }
     }
 
     /// Mark these people (nil = take the mark away, back to Not present), like setMark and setMarks on the website.
@@ -124,5 +136,23 @@ extension AppModel {
             else { var d = data; d["aliases"] = [String](); d["parentIds"] = [String](); try await db.collection("roster").addDocument(data: d) }
             toast = r == nil ? "Added \(name)" : "Saved \(name)"
         } catch { toast = Self.friendly(error) }
+    }
+}
+
+/// teamMarks by "meetingId|u:uid" / "meetingId|r:rosterId" (the first one wins, like teamMarks.first) and by person.
+struct MarkIndex {
+    var byShift: [String: Mark] = [:]
+    var byPerson: [String: [Mark]] = [:]
+    init(_ marks: [Mark]) {
+        for m in marks {
+            if !m.uid.isEmpty {
+                let k = "\(m.meetingId)|u:\(m.uid)"; if byShift[k] == nil { byShift[k] = m }
+                byPerson["u:\(m.uid)", default: []].append(m)
+            }
+            if !m.rosterId.isEmpty {
+                let k = "\(m.meetingId)|r:\(m.rosterId)"; if byShift[k] == nil { byShift[k] = m }
+                byPerson["r:\(m.rosterId)", default: []].append(m)
+            }
+        }
     }
 }

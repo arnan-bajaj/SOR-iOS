@@ -44,12 +44,14 @@ struct TakeAttendanceView: View {
 
 // MARK: - Take
 
+/// One meeting at a time: the meeting picker at the top switches it (newest first; it opens on the one on now, or the
+/// last one). Everything above the list sits on the same 16-point edges as the list's rows.
 private struct TakePage: View {
     enum Filter: String, CaseIterable, Identifiable { case all = "All", left = "Not marked", here = "Here", away = "Absent"; var id: String { rawValue } }
     @Environment(AppModel.self) private var model
     @State private var filter: Filter = .all
     @State private var query = ""
-    @State private var open: Set<String> = []
+    @State private var picked: String?
 
     private func keep(_ st: MarkStatus?) -> Bool {
         switch filter {
@@ -62,51 +64,81 @@ private struct TakePage: View {
 
     var body: some View {
         let shifts = model.takeShifts
-        let today = Day.iso()
-        List {
-            Section {
-                Picker("Filter", selection: $filter) { ForEach(Filter.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)
+        let now = Date().timeIntervalSince1970 * 1000
+        let current = shifts.first { $0.id == picked } ?? shifts.first { $0.start <= now } ?? shifts.first
+        let students = model.attendanceStudents
+        VStack(spacing: 10) {
+            VStack(spacing: 10) {
+                if let current { meetingBar(shifts, current, students) }
+                Picker("Filter", selection: $filter) { ForEach(Filter.allCases) { Text($0.rawValue).tag($0) } }
+                    .pickerStyle(.segmented)
             }
-            .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-            if !model.loaded.contains("teamAttendance") && !model.demo { SkeletonRows(count: 4).listRowBackground(Color.clear) }
-            else if shifts.isEmpty { Text("No meetings yet in \(model.currentSeason.name).").foregroundStyle(.secondary).listRowBackground(Color.clear) }
-            ForEach(shifts) { sh in
-                let isOpen = sh.date == today || open.contains(sh.id)
-                Section {
-                    Button {
-                        if open.contains(sh.id) { open.remove(sh.id) } else { open.insert(sh.id) }
-                    } label: { header(sh, isOpen) }
-                    .buttonStyle(.plain)
-                    if isOpen { ShiftBody(shift: sh, filter: filter, query: query, keep: keep) }
+            .padding(.horizontal, 16)
+            List {
+                if !model.loaded.contains("teamAttendance") && !model.demo { SkeletonRows(count: 4).listRowBackground(Color.clear) }
+                else if let current {
+                    ShiftBody(shift: current, students: students, filter: filter, query: query, keep: keep).id(current.id)
+                } else {
+                    Text("No meetings yet in \(model.currentSeason.name).").foregroundStyle(.secondary).listRowBackground(Color.clear)
                 }
-                .listRowBackground(Color.row)
             }
+            .scrollContentBackground(.hidden)
+            .contentMargins(.horizontal, 16, for: .scrollContent)  // the groups line up with the controls above
+            .contentMargins(.top, 4, for: .scrollContent)
+            .listSectionSpacing(14)
         }
-        .scrollContentBackground(.hidden)
         .searchable(text: $query, prompt: "Find a student, parent or mentor")
     }
 
-    private func header(_ sh: Shift, _ isOpen: Bool) -> some View {
-        let here = model.attendanceStudents.filter { [.present, .partial, .unproductive].contains(model.markStatus(sh, $0)) }.count
-        let away = model.attendanceStudents.filter { [.excused, .unexcused].contains(model.markStatus(sh, $0)) }.count
-        return HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(sh.title).font(.headline)
-                Text(([Day.date(sh.date)?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? sh.date]
-                      + [sh.cancelled ? "Canceled" : !sh.counted ? "Not counted" : "", sh.online ? "Online: a third" : "", sh.weight > 1 ? "×\(Int(sh.weight))" : ""].filter { !$0.isEmpty }).joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary)
+    /// The meeting being taken, with arrows to step to the one before or after, and a menu of every meeting this season.
+    private func meetingBar(_ shifts: [Shift], _ sh: Shift, _ students: [AppModel.Who]) -> some View {
+        let i = shifts.firstIndex { $0.id == sh.id } ?? 0
+        var here = 0, away = 0
+        for w in students {
+            switch model.markStatus(sh, w) {
+            case .present, .partial, .unproductive: here += 1
+            case .excused, .unexcused: away += 1
+            case nil: break
             }
-            Spacer()
-            Text(here + away == 0 ? "Not taken" : "\(here) here" + (away > 0 ? " · \(away) absent" : "")).font(.caption).foregroundStyle(.secondary)
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary).rotationEffect(.degrees(isOpen ? 90 : 0))
         }
-        .contentShape(Rectangle())
+        let detail = ([Day.date(sh.date)?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? sh.date,
+                       sh.cancelled ? "Canceled" : !sh.counted ? "Not counted" : "", sh.online ? "Online: a third" : "", sh.weight > 1 ? "×\(Int(sh.weight))" : "",
+                       here + away == 0 ? "Not taken" : "\(here) here" + (away > 0 ? " · \(away) absent" : "")]
+            .filter { !$0.isEmpty }).joined(separator: " · ")
+        return HStack(spacing: 6) {
+            Button { picked = shifts[i + 1].id } label: { Image(systemName: "chevron.left").frame(width: 36, height: 52) }
+                .disabled(i + 1 >= shifts.count).accessibilityLabel("Meeting before")
+            Menu {
+                Picker("Meeting", selection: Binding(get: { sh.id }, set: { picked = $0 })) {
+                    ForEach(shifts) { m in
+                        Text("\(m.title) · \(Day.date(m.date)?.formatted(.dateTime.month(.abbreviated).day()) ?? m.date)").tag(m.id)
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(sh.title).font(.headline).foregroundStyle(.primary).lineLimit(1)
+                        Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 52)
+                .background(Color.row, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .tint(.primary)
+            .accessibilityLabel("Meeting: \(sh.title), \(detail)")
+            Button { picked = shifts[i - 1].id } label: { Image(systemName: "chevron.right").frame(width: 36, height: 52) }
+                .disabled(i == 0).accessibilityLabel("Meeting after")
+        }
+        .font(.body.weight(.semibold))
     }
 }
 
 private struct ShiftBody: View {
     @Environment(AppModel.self) private var model
     let shift: Shift
+    let students: [AppModel.Who]
     let filter: TakePage.Filter
     let query: String
     let keep: (MarkStatus?) -> Bool
@@ -114,26 +146,31 @@ private struct ShiftBody: View {
 
     var body: some View {
         if shift.date == Day.iso(), !shift.online, shift.start > 0, shift.start - 30 * 60_000 <= Date().timeIntervalSince1970 * 1000 {
-            codeRow
+            Section { codeRow }.listRowBackground(Color.row)
         }
         let q = query.trimmingCharacters(in: .whitespaces)
-        let students = model.attendanceStudents.filter { w in keep(model.markStatus(shift, w)) && (q.isEmpty || w.name.localizedCaseInsensitiveContains(q)) }
-        let up = students.filter { model.signedUp(shift, $0) }
-        let waiting = model.attendanceStudents.filter { model.signedUp(shift, $0) && model.markStatus(shift, $0) == nil }
-        Text("Students").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-        if students.isEmpty { Text(model.attendanceStudents.isEmpty ? "No students on the roster yet." : "No one here.").foregroundStyle(.secondary) }
-        if !waiting.isEmpty {
-            Button { Task { await model.setMarks(shift, waiting, .present) } } label: {
-                Label("Mark \(waiting.count == 1 ? "them" : "all \(waiting.count)") present", systemImage: "checkmark.circle.fill")
+        let shown = students.filter { w in keep(model.markStatus(shift, w)) && (q.isEmpty || w.name.localizedCaseInsensitiveContains(q)) }
+        let up = shown.filter { model.signedUp(shift, $0) }
+        let upKeys = Set(up.map(\.key))
+        let waiting = students.filter { model.signedUp(shift, $0) && model.markStatus(shift, $0) == nil }
+        Section("Students") {
+            if shown.isEmpty { Text(students.isEmpty ? "No students on the roster yet." : "No one here.").foregroundStyle(.secondary) }
+            if !waiting.isEmpty {
+                Button { Task { await model.setMarks(shift, waiting, .present) } } label: {
+                    Label("Mark \(waiting.count == 1 ? "them" : "all \(waiting.count)") present", systemImage: "checkmark.circle.fill")
+                }
             }
+            ForEach(up + shown.filter { !upKeys.contains($0.key) }) { PersonRow(shift: shift, who: $0, signedUp: upKeys.contains($0.key)) }
         }
-        ForEach(up + students.filter { w in !up.contains(where: { $0.key == w.key }) }) { PersonRow(shift: shift, who: $0, signedUp: model.signedUp(shift, $0)) }
+        .listRowBackground(Color.row)
         let adults = model.attendanceAdults.filter { w in
             keep(model.markStatus(shift, w)) && (q.isEmpty ? (model.signedUp(shift, w) || model.markStatus(shift, w) != nil) : w.name.localizedCaseInsensitiveContains(q))
         }
-        Text("Adults").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-        if adults.isEmpty { Text(q.isEmpty ? "No parents or mentors signed up. Search to mark one." : "No parent or mentor matches that name.").foregroundStyle(.secondary) }
-        ForEach(adults) { PersonRow(shift: shift, who: $0, signedUp: model.signedUp(shift, $0)) }
+        Section("Adults") {
+            if adults.isEmpty { Text(q.isEmpty ? "No parents or mentors signed up. Search to mark one." : "No parent or mentor matches that name.").foregroundStyle(.secondary) }
+            ForEach(adults) { PersonRow(shift: shift, who: $0, signedUp: model.signedUp(shift, $0)) }
+        }
+        .listRowBackground(Color.row)
     }
 
     private var codeRow: some View {
@@ -204,29 +241,41 @@ private struct PersonRow: View {
 
 private struct StudentsGridPage: View {
     @Environment(AppModel.self) private var model
+    @State private var cell: (shift: Shift, who: AppModel.Who)?
 
     var body: some View {
         let shifts = model.takeShifts
+        // Each student's marks come from the index once; the cells are plain buttons sharing one dialog (a menu per
+        // cell, students × meetings of them, is what made this page crawl)
         let rows = model.attendanceStudents.map { w -> (AppModel.Who, [String: MarkStatus], Score) in
+            let list = model.markList(of: w)
             let marks = model.marks(of: w)
-            return (w, marks, model.score(of: model.teamMarks.filter { m in marks[m.meetingId] != nil && ((!w.uid.isEmpty && m.uid == w.uid) || (!w.rosterId.isEmpty && m.rosterId == w.rosterId)) }))
+            return (w, marks, model.score(of: list.filter { marks[$0.meetingId] != nil }))
         }
         ScrollView([.horizontal, .vertical]) {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                 Section {
                     ForEach(rows, id: \.0.key) { w, marks, s in
                         HStack(spacing: 0) {
-                            Text(w.name).lineLimit(1).frame(width: 130, alignment: .leading).padding(.leading, 12)
+                            Text(w.name).lineLimit(1).frame(width: 130, alignment: .leading).padding(.leading, 16)
                             Text(s.score.formatted(.number.precision(.fractionLength(0...2)))).font(.subheadline.weight(.semibold)).monospacedDigit().frame(width: 52)
                             Text("\(s.unexcused)").font(.subheadline).foregroundStyle(s.unexcused > 0 ? .red : .secondary).frame(width: 40)
-                            ForEach(shifts) { sh in cell(sh, w, marks[sh.id]) }
+                            ForEach(shifts) { sh in
+                                let st = marks[sh.id]
+                                Button { cell = (sh, w) } label: {
+                                    Circle().fill(st?.tint.opacity(0.25) ?? Color.secondary.opacity(0.1)).frame(width: 28, height: 28)
+                                        .overlay { if let st { Text(st.short).font(.caption.weight(.bold)).foregroundStyle(st.tint) } }
+                                        .frame(width: 44, height: 40).contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                         .frame(height: 40)
                         Divider()
                     }
                 } header: {
                     HStack(spacing: 0) {
-                        Text("Student").frame(width: 130, alignment: .leading).padding(.leading, 12)
+                        Text("Student").frame(width: 130, alignment: .leading).padding(.leading, 16)
                         Text("Score").frame(width: 52)
                         Text("Unex.").frame(width: 40)
                         ForEach(shifts) { sh in
@@ -243,18 +292,14 @@ private struct StudentsGridPage: View {
             .padding(.bottom, 24)
         }
         .overlay { if rows.isEmpty { ContentUnavailableView("No students yet", systemImage: "person.3", description: Text("Add them on the Roster tab.")) } }
-    }
-
-    private func cell(_ sh: Shift, _ w: AppModel.Who, _ st: MarkStatus?) -> some View {
-        Menu {
-            ForEach(MarkStatus.allCases, id: \.self) { s in Button { Task { await model.setMarks(sh, [w], s) } } label: { Label(s.label, systemImage: st == s ? "checkmark" : "") } }
-            Button("Not present", role: .destructive) { Task { await model.setMarks(sh, [w], nil) } }
-        } label: {
-            ZStack {
-                Circle().fill(st?.tint.opacity(0.25) ?? Color.secondary.opacity(0.1)).frame(width: 28, height: 28)
-                if let st { Text(st.short).font(.caption.weight(.bold)).foregroundStyle(st.tint) }
+        .confirmationDialog(cell.map { "\($0.who.name) · \($0.shift.title)" } ?? "", isPresented: Binding(get: { cell != nil }, set: { if !$0 { cell = nil } }), titleVisibility: .visible) {
+            if let c = cell {
+                let cur = model.markStatus(c.shift, c.who)
+                ForEach(MarkStatus.allCases, id: \.self) { s in
+                    Button(cur == s ? "\(s.label) ✓" : s.label) { Task { await model.setMarks(c.shift, [c.who], s) } }
+                }
+                Button("Not present", role: .destructive) { Task { await model.setMarks(c.shift, [c.who], nil) } }
             }
-            .frame(width: 44, height: 40)
         }
     }
 }
@@ -291,6 +336,7 @@ private struct RosterPage: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .contentMargins(.horizontal, 16, for: .scrollContent)
     }
 }
 

@@ -131,6 +131,7 @@ struct MainTabs: View {
                 case "report": ReportSheet(target: ReportTarget(kind: "comment", path: "tasks/t0/comments/c1", taskId: "t0", authorUid: "u-sam", text: "Example"))
                 case "biz": BoardView(boardId: "biz")
                 case "badges": BadgesView()
+                case "attendance": TakeAttendanceView()
                 case "notify": SendNotificationView()
                 case "pushes": PeopleNotificationsView()
                 case "wrapped": if let s = model.wrappedSeasons.first { WrappedStoryView(season: s) }

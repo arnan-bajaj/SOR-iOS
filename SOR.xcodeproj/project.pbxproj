@@ -150,7 +150,7 @@
 		F36271FDFF9D627D2A062795 /* Helper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helper.swift; sourceTree = "<group>"; };
 		F6D66FD185B2FD3C1B63321C /* AppModel+Attendance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Attendance.swift"; sourceTree = "<group>"; };
 		F71A667531D9645724A36E12 /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
-		"TEMP_89920A9E-2376-498D-8406-01A551235273" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_8C3B3055-0CAF-4EAC-A9B7-8B172B38ADBE" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -304,10 +304,10 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		"TEMP_1A2419D1-ED1F-450D-8327-9FAF77A3868E" /* SOR-iOS */ = {
+		"TEMP_607A4A34-1B82-4D47-8A40-98B89A236282" /* SOR-iOS */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_89920A9E-2376-498D-8406-01A551235273" /* Config.xcconfig */,
+				"TEMP_8C3B3055-0CAF-4EAC-A9B7-8B172B38ADBE" /* Config.xcconfig */,
 			);
 			path = "SOR-iOS";
 			sourceTree = "<group>";
@@ -499,7 +499,7 @@
 /* Begin XCBuildConfiguration section */
 		250D6B3BA437BE1BE9BE971E /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_89920A9E-2376-498D-8406-01A551235273" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_8C3B3055-0CAF-4EAC-A9B7-8B172B38ADBE" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(WIDGET_ENTITLEMENTS)";
@@ -519,7 +519,7 @@
 		};
 		2E391173AC58FA6CD74EEDF8 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_89920A9E-2376-498D-8406-01A551235273" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_8C3B3055-0CAF-4EAC-A9B7-8B172B38ADBE" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -606,7 +606,7 @@
 		};
 		7E90536DEBD3F51D5621A134 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_89920A9E-2376-498D-8406-01A551235273" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_8C3B3055-0CAF-4EAC-A9B7-8B172B38ADBE" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -686,7 +686,7 @@
 		};
 		F0BC86EB6C9C401F052D1AAB /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_89920A9E-2376-498D-8406-01A551235273" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_8C3B3055-0CAF-4EAC-A9B7-8B172B38ADBE" /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(WIDGET_ENTITLEMENTS)";
