@@ -65,9 +65,6 @@ struct SlackLinkView: View {
                     }
                     .font(.caption).foregroundStyle(.tertiary)
 
-                    if model.profile?.memberType == "parent" {
-                        Button("Skip for now") { model.slackLinkShown = false; model.slackLinkSkipped = true }
-                    }
                     Button("Sign out") { model.slackLinkShown = false; model.signOut() }.foregroundStyle(.secondary)
                 }
                 .padding(24)
