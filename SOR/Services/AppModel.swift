@@ -193,10 +193,11 @@ final class AppModel {
     func isCancelled(_ e: CalEvent) -> Bool { meetingExtras[e.id]?.bool("cancelled") ?? false }
     var upcoming: [CalEvent] { events.filter { $0.end > Date().timeIntervalSince1970 * 1000 } }
     var nextCompetition: CalEvent? { upcoming.first { $0.isCompetition && !$0.isNotCompeting } }
-    /// A meeting in person happening now or within the hour: the "I'm here" button shows for it.
+    /// A meeting happening now or within the hour that isn't online-only: the "I'm here" button shows for it.
+    /// No location still counts (it's often left off the calendar), and it stays after you're checked in.
     var meetingNow: CalEvent? {
         let now = Date().timeIntervalSince1970 * 1000
-        return events.first { !$0.allDay && !$0.place.isEmpty && !isCancelled($0) && $0.start - 3_600_000 <= now && now <= $0.end }
+        return events.first { !$0.allDay && !(shift($0.id)?.online ?? ($0.mode == "online")) && !isCancelled($0) && $0.start - 3_600_000 <= now && now <= $0.end }
     }
     var imHere: Bool { arrivals.contains { $0.id == "\(Day.iso())__\(uid)" } }
     /// The volunteer sheet parents and mentors sign up on, from settings/signupSheet (admins set it on the website;
