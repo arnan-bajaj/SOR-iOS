@@ -32,6 +32,10 @@ final class AppModel {
     /// signups by meetingId, so Take Attendance doesn't scan every signup for every person.
     var signupsByMeeting: [String: [Signup]] = [:]
     var myMarks: [Mark] = []
+    /// The signups listener and the day it starts from (recent only until a page shows an older meeting: needSignups).
+    @ObservationIgnored var signupsReg: ListenerRegistration?
+    @ObservationIgnored var signupsFromDay = ""
+    @ObservationIgnored var signupHistory = false
     var myFemale: Bool?
     var actionItems: [ActionItem] = []
     var privateActionItems: [ActionItem] = []
@@ -82,7 +86,6 @@ final class AppModel {
     var reports: [Report] = []
     var presence: [PresenceEntry] = []
     var broadcasts: [Broadcast] = []
-    @ObservationIgnored var presenceTask: Task<Void, Never>?
     /// People you've blocked, on this phone (AppModel+Safety)
     var blockedUids: Set<String> = []
     /// Subteam documents as stored (for fields the app rarely needs, like slackChannel)
@@ -278,7 +281,6 @@ final class AppModel {
         if demo { leaveDemo(); return }
         slackLinkSkipped = false
         Task {
-            await setPresence(false)
             await forgetPushToken() // while still signed in, so the rules allow it
             GIDSignIn.sharedInstance.signOut()
             try? Auth.auth().signOut()
@@ -380,12 +382,7 @@ final class AppModel {
         listen("meetings", db.collection("meetings")) { [weak self] in
             self?.meetingExtras = Dictionary($0.map { ($0.documentID, $0.data()) }, uniquingKeysWith: { a, _ in a })
         }
-        // The website's window: the last 150 days, or the season's start if that's earlier.
-        let back = Day.iso(Date().addingTimeInterval(-150 * 86400))
-        listen("signups", db.collection("signups").whereField("date", isGreaterThanOrEqualTo: min(back, seasonFrom))) { [weak self] in
-            self?.signups = $0.map { Signup(id: $0.documentID, $0.data()) }
-            self?.updateWidget()
-        }
+        watchSignups()
         listen("attendance", db.collection("attendance").whereField("uid", isEqualTo: uid)) { [weak self] in
             self?.myMarks = $0.map { Mark(id: $0.documentID, $0.data()) }
         }
@@ -404,6 +401,40 @@ final class AppModel {
         }
         watchArrivals()
         Task { await checkHelperReviewer() }
+    }
+
+    /// Signups, like the website (mod-app signupsFromDay): only the last 21 days and everything ahead load on open,
+    /// since the whole season's (several hundred) were most of what every open read and ran the database out of its
+    /// daily quota (2026-12-06). A page showing an older meeting calls needSignups, and then the website's window
+    /// loads: the last 150 days, or the season's start if that's earlier. Re-pointed each day when the app comes back.
+    static let signupRecentDays = 21.0
+    var recentSignupsFrom: String { Day.iso(Date().addingTimeInterval(-Self.signupRecentDays * 86400)) }
+    func watchSignups() {
+        guard !teamRegs.isEmpty else { return }
+        let back = Day.iso(Date().addingTimeInterval(-150 * 86400))
+        let from = signupHistory ? min(back, seasonFrom) : recentSignupsFrom
+        guard from != signupsFromDay else { return }
+        signupsFromDay = from
+        signupsReg?.remove()
+        signupsReg = db.collection("signups").whereField("date", isGreaterThanOrEqualTo: from).addSnapshotListener { [weak self] snap, err in
+            MainActor.assumeIsolated {
+                if let err { print("listener signups:", err.localizedDescription); return }
+                guard let docs = snap?.documents else { return }
+                self?.signups = docs.map { Signup(id: $0.documentID, $0.data()) }
+                self?.updateWidget()
+                self?.loaded.insert("signups")
+            }
+        }
+    }
+    /// A page is showing a meeting from this day: load older signups if it's before the recent window.
+    func needSignups(from day: String) {
+        guard !signupHistory, !demo, !day.isEmpty, day < recentSignupsFrom else { return }
+        signupHistory = true
+        Task { @MainActor in self.watchSignups() } // not while SwiftUI is drawing
+    }
+    func needSignups(meeting id: String) {
+        guard !signupHistory else { return }
+        needSignups(from: shift(id)?.date ?? "")
     }
 
     /// Today's "I'm here" check-ins. Re-pointed at the new day when the app comes back after midnight.
@@ -457,6 +488,8 @@ final class AppModel {
         teamRegs.forEach { $0.remove() }
         teamRegs = []
         arrivalsDay = ""
+        signupsReg?.remove(); signupsReg = nil
+        signupsFromDay = ""; signupHistory = false
     }
 
     private func stopAll() {
@@ -607,7 +640,6 @@ final class AppModel {
         stopTeam()
         // Each can be refused until the rules let people delete their own documents; the account still goes.
         try? await db.document("arrivals/\(Day.iso())__\(me)").delete()
-        presenceTask?.cancel(); presenceTask = nil
         try? await db.document("presence/\(me)").delete()
         try? await db.document("userDetails/\(me)").delete()
         try? await db.document("users/\(me)").delete()

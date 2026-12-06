@@ -122,13 +122,6 @@ struct YouView: View {
                         }
                     }
                     if model.isOwner {
-                        NavigationLink(value: YouPage.online) {
-                            HStack {
-                                RowLabel(title: "Who's Online", systemImage: "dot.radiowaves.left.and.right", color: .green)
-                                Spacer()
-                                Text("\(model.presence.filter { $0.isOnNow(Double(nowMs)) }.count) now").font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
                         NavigationLink(value: YouPage.sendNotification) { RowLabel(title: "Send a Notification", systemImage: "paperplane.fill", color: Brand.blue) }
                         NavigationLink(value: YouPage.peopleNotifications) { RowLabel(title: "People's Notifications", systemImage: "bell.badge.fill", color: .red) }
                         NavigationLink(value: YouPage.requireUpdate) { RowLabel(title: "Require an Update", systemImage: "arrow.down.app.fill", color: Brand.violet) }
@@ -187,14 +180,13 @@ struct YouView: View {
                 case .blocked: BlockedPeopleView()
                 case .badges: BadgesView()
                 case .requireUpdate: RequireUpdateView()
-                case .online: OnlineNowView()
                 case .sendNotification: SendNotificationView()
                 case .peopleNotifications: PeopleNotificationsView()
                 }
             }
             .sheet(item: $web) { SafariView(url: $0).ignoresSafeArea() }
             .fullScreenCover(item: $story) { WrappedStoryView(season: $0) }
-            .onAppear { model.wantReports(); model.wantPresence() }
+            .onAppear { model.wantReports() }
             .confirmationDialog("Delete Your Account?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete My Account", role: .destructive) { delete() }
             } message: {
@@ -214,7 +206,7 @@ struct YouView: View {
     }
 }
 
-enum YouPage: Hashable { case team, boardRoom, notifications, analytics, archive, helperChats, signupRecords, reports, blocked, badges, requireUpdate, online, sendNotification, peopleNotifications }
+enum YouPage: Hashable { case team, boardRoom, notifications, analytics, archive, helperChats, signupRecords, reports, blocked, badges, requireUpdate, sendNotification, peopleNotifications }
 
 struct NotificationSettingsView: View {
     @Environment(AppModel.self) private var model

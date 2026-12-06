@@ -64,7 +64,7 @@ extension AppModel {
         return ids.compactMap(shift).sorted { ($0.date, $0.start) < ($1.date, $1.start) }
     }
 
-    func signups(for id: String) -> [Signup] { signups.filter { $0.meetingId == id } }
+    func signups(for id: String) -> [Signup] { needSignups(meeting: id); return signupsByMeeting[id] ?? [] }
     func amGoing(_ id: String) -> Bool { signups.contains { $0.meetingId == id && $0.uid == uid } }
 
     func coverage(_ sh: Shift, _ list: [Signup]) -> Coverage {

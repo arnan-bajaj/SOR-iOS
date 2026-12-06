@@ -81,11 +81,10 @@ struct SORApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         model.watchArrivals()
+                        model.watchSignups() // a new day moves the recent window
                         model.refreshCalendar(force: true)
                         UNUserNotificationCenter.current().setBadgeCount(0)
-                        model.presenceStart()
-                    } else if phase == .background {
-                        model.presenceStop()
+                        model.presenceOpened()
                     }
                 }
         }

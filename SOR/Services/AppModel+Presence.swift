@@ -3,7 +3,8 @@ import UIKit
 import FirebaseFirestore
 
 /// What the two owners can see about each phone running the app: presence/{uid}. Every signed-in phone writes only its
-/// own document (once a minute while the app is open, online=false when it leaves); only the two owners can read them.
+/// own document, once each time the app comes to the front; only the two owners can read them (People's Notifications).
+/// Who's Online, with a write every minute the app was open, was taken out on 2026-12-06 to spare the database's daily quota.
 struct PresenceEntry: Identifiable, Hashable {
     let id: String
     var name: String
@@ -37,8 +38,8 @@ extension AppModel {
         return withUnsafePointer(to: &u.machine) { $0.withMemoryRebound(to: CChar.self, capacity: 1) { String(cString: $0) } }
     }
 
-    /// `opened` counts a new open; `tick` adds a minute to today's activity.
-    func setPresence(_ online: Bool, opened: Bool = false, tick: Bool = false) async {
+    /// `opened` counts a new open.
+    func setPresence(_ online: Bool, opened: Bool = false) async {
         guard !demo, phase == .ready, !uid.isEmpty else { return }
         var data: Doc = [
             "uid": uid, "name": profile?.name ?? authName, "platform": "ios", "version": Self.appVersion,
@@ -46,29 +47,15 @@ extension AppModel {
             "os": UIDevice.current.systemVersion, "push": pushAllowed, "online": online, "lastSeen": nowMs,
         ]
         if opened { data["opens"] = FieldValue.increment(Int64(1)) }
-        if tick { data["days"] = [Day.iso(): FieldValue.increment(Int64(1))] }
         try? await db.document("presence/\(uid)").setData(data, merge: true)
     }
 
-    /// Call when the app comes to the front: says "here" now and every minute until `presenceStop`.
-    func presenceStart() {
-        presenceTask?.cancel()
-        presenceTask = Task { [weak self] in
-            var first = true
-            while !Task.isCancelled {
-                await self?.setPresence(true, opened: first, tick: !first)
-                first = false
-                try? await Task.sleep(for: .seconds(60))
-            }
-        }
+    /// Call when the app comes to the front: one write, nothing after.
+    func presenceOpened() {
+        Task { await setPresence(true, opened: true) }
     }
 
-    func presenceStop() {
-        presenceTask?.cancel(); presenceTask = nil
-        Task { await setPresence(false) }
-    }
-
-    /// The two owners only: everyone's presence, newest first.
+    /// The two owners only: everyone's presence, newest first (People's Notifications reads whether their phone allows them).
     func wantPresence() {
         guard isOwner, phase == .ready, lazyRegs["presence"] == nil else { return }
         lazyRegs["presence"] = db.collection("presence").addSnapshotListener { [weak self] snap, _ in

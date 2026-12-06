@@ -63,7 +63,8 @@ extension AppModel {
     }
 
     func signedUp(_ sh: Shift, _ w: Who) -> Bool {
-        (signupsByMeeting[sh.id] ?? []).contains { ($0.uid == w.uid && !w.uid.isEmpty) || $0.uid == w.key || (!w.rosterId.isEmpty && $0.rosterId == w.rosterId) }
+        needSignups(from: sh.date)
+        return (signupsByMeeting[sh.id] ?? []).contains { ($0.uid == w.uid && !w.uid.isEmpty) || $0.uid == w.key || (!w.rosterId.isEmpty && $0.rosterId == w.rosterId) }
     }
 
     /// Mark these people (nil = take the mark away, back to Not present), like setMark and setMarks on the website.
