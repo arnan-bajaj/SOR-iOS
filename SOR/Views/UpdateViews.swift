@@ -68,6 +68,10 @@ struct RequireUpdateView: View {
             Section {
                 Button { confirm = true } label: { HStack { Text("Require This Update"); if busy { Spacer(); ProgressView() } } }
                     .disabled(busy || !valid)
+                    // On the button, so the question comes up from it (on the whole form it floats mid-screen)
+                    .confirmationDialog("Lock everyone below these versions out until they update?", isPresented: $confirm, titleVisibility: .visible) {
+                        Button("Require update", role: .destructive) { send() }
+                    }
             } footer: { Text("Make sure the new version is already available to download first. Only you and Rishik can do this.") }
         }
         .scrollContentBackground(.hidden)
@@ -83,9 +87,6 @@ struct RequireUpdateView: View {
             message = r.message; iosUrl = r.iosUrl; androidUrl = r.androidUrl
             if androidUrl.isEmpty { androidUrl = AppModel.apkURL }
             if iosUrl.isEmpty { iosUrl = AppModel.appStoreURL }
-        }
-        .confirmationDialog("Lock everyone below these versions out until they update?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Require update", role: .destructive) { send() }
         }
     }
 

@@ -63,11 +63,6 @@ private struct BoardChannelView: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
             }
         }
-        .confirmationDialog("Move the whole team to…", isPresented: $choosingSeason, titleVisibility: .visible) {
-            ForEach(model.seasons.filter { $0.id != model.currentSeason.id }) { s in
-                Button(s.name) { Task { await model.switchSeason(to: s) } }
-            }
-        } message: { Text("Everyone switches right away. Days from today on belong to the new season. It can be undone.") }
     }
 
     private var seasonCard: some View {
@@ -78,7 +73,14 @@ private struct BoardChannelView: View {
                 Text(model.currentSeason.name).font(.headline)
             }
             Spacer()
-            if model.seasons.count > 1 { Button("Switch") { choosingSeason = true }.buttonStyle(.bordered) }
+            if model.seasons.count > 1 {
+                Button("Switch") { choosingSeason = true }.buttonStyle(.bordered)
+                    .confirmationDialog("Move the whole team to…", isPresented: $choosingSeason, titleVisibility: .visible) {
+                        ForEach(model.seasons.filter { $0.id != model.currentSeason.id }) { s in
+                            Button(s.name) { Task { await model.switchSeason(to: s) } }
+                        }
+                    } message: { Text("Everyone switches right away. Days from today on belong to the new season. It can be undone.") }
+            }
         }
         .padding(12).glass(18, tint: Brand.violet)
     }

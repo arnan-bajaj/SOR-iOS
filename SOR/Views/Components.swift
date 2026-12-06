@@ -138,26 +138,38 @@ struct SafariView: UIViewControllerRepresentable {
 
 extension URL: @retroactive Identifiable { public var id: String { absoluteString } }
 
-/// A short message that floats above the tab bar and goes away by itself.
+/// A short message that floats above the tab bar and goes away by itself. With the keyboard up it sits just
+/// above the keyboard instead of 70 points over it; a tap sends it away early.
 struct ToastModifier: ViewModifier {
     @Environment(AppModel.self) private var model
+    @State private var keyboard = false
     func body(content: Content) -> some View {
         content.overlay(alignment: .bottom) {
-            if let t = model.toast {
-                Text(t)
-                    .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .background(.regularMaterial, in: Capsule())
-                    .padding(.bottom, 70)
-                    .padding(.horizontal, 20)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .task(id: t) {
-                        try? await Task.sleep(for: .seconds(3))
-                        withAnimation { model.toast = nil }
-                    }
+            ZStack {
+                if let t = model.toast {
+                    Text(t)
+                        .font(.subheadline.weight(.medium))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 18).padding(.vertical, 12)
+                        .background(.regularMaterial, in: Capsule())
+                        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+                        .id(t)
+                        .transition(.asymmetric(insertion: .offset(y: 16).combined(with: .opacity).combined(with: .scale(scale: 0.96)),
+                                                removal: .opacity.combined(with: .scale(scale: 0.96))))
+                        .onTapGesture { model.toast = nil }
+                        .task(id: t) {
+                            try? await Task.sleep(for: .seconds(3))
+                            if model.toast == t { model.toast = nil }
+                        }
+                }
             }
+            .padding(.horizontal, 20)
+            .padding(.bottom, keyboard ? 12 : 70)
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: model.toast)
+            .animation(.spring(response: 0.4, dampingFraction: 0.9), value: keyboard)
         }
-        .animation(.spring(duration: 0.35), value: model.toast)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboard = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboard = false }
     }
 }
 

@@ -150,6 +150,11 @@ struct YouView: View {
                         HStack { Text("Delete My Account"); if deleting { Spacer(); ProgressView() } }
                     }
                     .disabled(deleting)
+                    .confirmationDialog("Delete Your Account?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button("Delete My Account", role: .destructive) { delete() }
+                    } message: {
+                        Text("Google will ask you to sign in once more to confirm. You can join again later, but a Board member will need to approve you again.")
+                    }
                     }
                 } footer: {
                     Text("Deleting removes your profile, your private answers and your sign-in. Tasks, comments and attendance you were part of stay with the team's records.")
@@ -187,11 +192,6 @@ struct YouView: View {
             .sheet(item: $web) { SafariView(url: $0).ignoresSafeArea() }
             .fullScreenCover(item: $story) { WrappedStoryView(season: $0) }
             .onAppear { model.wantReports() }
-            .confirmationDialog("Delete Your Account?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete My Account", role: .destructive) { delete() }
-            } message: {
-                Text("Google will ask you to sign in once more to confirm. You can join again later, but a Board member will need to approve you again.")
-            }
         }
     }
 

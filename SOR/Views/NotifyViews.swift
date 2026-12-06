@@ -34,6 +34,11 @@ struct SendNotificationView: View {
             Section {
                 Button { confirm = true } label: { HStack { Text("Send"); if busy { Spacer(); ProgressView() } } }
                     .disabled(busy || !valid)
+                    // On the button, so the question comes up from it (on the whole form it floats mid-screen)
+                    .confirmationDialog(everyone ? "Send this to everyone on the team?" : "Send this to \(picked.count) \(picked.count == 1 ? "person" : "people")?",
+                                        isPresented: $confirm, titleVisibility: .visible) {
+                        Button("Send") { send() }
+                    }
             } footer: { Text("People who turned off Team Announcements, or notifications for the app, won't get it.") }
             if !model.broadcasts.isEmpty {
                 Section("Sent") {
@@ -54,10 +59,6 @@ struct SendNotificationView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { model.wantBroadcasts() }
         .sheet(isPresented: $picking) { PickPeopleView(picked: $picked) }
-        .confirmationDialog(everyone ? "Send this to everyone on the team?" : "Send this to \(picked.count) \(picked.count == 1 ? "person" : "people")?",
-                            isPresented: $confirm, titleVisibility: .visible) {
-            Button("Send") { send() }
-        }
     }
 
     private func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
