@@ -199,7 +199,8 @@ final class AppModel {
         let now = Date().timeIntervalSince1970 * 1000
         return events.first { !$0.allDay && !(shift($0.id)?.online ?? ($0.mode == "online")) && !isCancelled($0) && $0.start - 3_600_000 <= now && now <= $0.end }
     }
-    var imHere: Bool { arrivals.contains { $0.id == "\(Day.iso())__\(uid)" } }
+    /// Just pressed "I'm here": the button rests for 15 seconds (the website's COOLDOWN_MS), then you can press it again.
+    var imHere = false
     /// The volunteer sheet parents and mentors sign up on, from settings/signupSheet (admins set it on the website;
     /// the Slack bot copies the names onto the board every 10 minutes).
     var signupSheetURL: URL? {
@@ -564,12 +565,21 @@ final class AppModel {
     /// "I'm here": one document per person per day (mod-arrivals announceArrival). The meeting-room Monitor rings for it.
     func announceArrival() async {
         let day = Day.iso()
-        let doc: Doc = ["uid": uid, "name": profile?.name ?? authName, "photoURL": authPhoto, "day": day, "at": nowMs]
-        if demo { arrivals.insert(Arrival(id: "\(day)__\(uid)", doc), at: 0); toast = "The team knows you're here."; return }
+        let id = "\(day)__\(uid)"
+        // first: when they got here today, so pressing it again later can't make them late (like the website)
+        let first = arrivals.first { $0.id == id }.map { Int64($0.first) } ?? nowMs
+        let doc: Doc = ["uid": uid, "name": profile?.name ?? authName, "photoURL": authPhoto, "day": day, "at": nowMs, "first": first]
+        if demo { arrivals.removeAll { $0.id == id }; arrivals.insert(Arrival(id: id, doc), at: 0); toast = "The team knows you're here."; restHere(); return }
         do {
-            try await db.document("arrivals/\(day)__\(uid)").setData(doc)
+            try await db.document("arrivals/\(id)").setData(doc)
             toast = "The team knows you're here."
+            restHere()
         } catch { toast = Self.friendly(error) }
+    }
+
+    private func restHere() {
+        imHere = true
+        Task { try? await Task.sleep(for: .seconds(15)); imHere = false }
     }
 
     // MARK: - Deleting your account

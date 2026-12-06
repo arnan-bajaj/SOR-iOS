@@ -238,12 +238,15 @@ struct Arrival: Identifiable, Hashable {
     var name: String
     var photoURL: String
     var at: Double
+    /// When they first got here today; pressing "I'm here" again later moves `at`, not this.
+    var first: Double
     init(id: String, _ d: Doc) {
         self.id = id
         uid = d.str("uid")
         name = d.str("name")
         photoURL = d.str("photoURL")
         at = d.num("at")
+        first = d.num("first") > 0 ? d.num("first") : at
     }
 }
 
