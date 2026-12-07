@@ -22,24 +22,28 @@ struct ActionItemsView: View {
             if !boardRoom {
                 VStack(spacing: 8) {
                     Picker("Meeting", selection: $track) { ForEach(Track.allCases) { Text($0.label).tag($0) } }.pickerStyle(.segmented)
-                    Picker("Show", selection: $part) {
-                        Text("To-dos").tag(Part.todos); Text("Agendas").tag(Part.agendas)
-                        if track != .ops { Text("Reminders").tag(Part.reminders) } // Operations has no Slack channel
+                    // Operations has no action items and no Slack channel (the website, 2026-12-06): just its agenda
+                    if track != .ops {
+                        Picker("Show", selection: $part) {
+                            Text("To-dos").tag(Part.todos); Text("Agendas").tag(Part.agendas); Text("Reminders").tag(Part.reminders)
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
-                    .onChange(of: track) { _, t in if t == .ops && part == .reminders { part = .todos } }
                 }
                 .padding(.horizontal, 16).padding(.bottom, 6)
             }
-            if boardRoom || part == .todos { itemList }
+            if !boardRoom && track == .ops { AgendaDocsList(track: .ops) }
+            else if boardRoom || part == .todos { itemList }
             else if part == .agendas { AgendaDocsList(track: track) }
             else { TeamRemindersView(track: track) }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu { Toggle("Show done", isOn: $showDone) } label: { Image(systemName: "line.3.horizontal.decrease.circle") }
+            if boardRoom || track != .ops {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu { Toggle("Show done", isOn: $showDone) } label: { Image(systemName: "line.3.horizontal.decrease.circle") }
+                }
             }
-            if boardRoom ? model.isBoardMember : model.canEdit {
+            if boardRoom ? model.isBoardMember : (model.canEdit && track != .ops) {
                 ToolbarItem(placement: .topBarTrailing) { Button { adding = true } label: { Image(systemName: "plus") } }
             }
         }
@@ -127,7 +131,7 @@ struct NewActionItemView: View {
             Form {
                 TextField("What needs doing?", text: $text, axis: .vertical).font(.title3).focused($focused)
                 if !confidential {
-                    Picker("Meeting", selection: $track) { ForEach(Track.allCases) { Text($0.label).tag($0) } }
+                    Picker("Meeting", selection: $track) { ForEach(Track.allCases.filter { $0 != .ops }) { Text($0.label).tag($0) } }
                 }
                 Button { picking = true } label: {
                     HStack {

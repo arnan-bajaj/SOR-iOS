@@ -290,11 +290,26 @@ struct AttendancePage: View {
 
 // MARK: - Agendas
 
+/// Hangar agendas, plus the Board, Build Committee and Operations agendas (also on Action Items), like the website's
+/// Meetings › Agendas tabs.
 struct AgendasPage: View {
     @Environment(AppModel.self) private var model
+    @State private var kind: Track?
     var body: some View {
+        VStack(spacing: 0) {
+            Picker("Which meeting", selection: $kind) {
+                Text("Hangar").tag(Track?.none)
+                ForEach(Track.allCases.filter { $0 != .board || model.canSeeBoardRoom }) { Text($0 == .build ? "Build Com." : $0 == .ops ? "Ops" : $0.label).tag(Track?.some($0)) }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16).padding(.bottom, 8)
+            if let kind { AgendaDocsList(track: kind) } else { hangar }
+        }
+    }
+
+    private var hangar: some View {
         let list = model.seasonAgendas
-        ScrollView {
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
                 Text("What's planned for each hangar meeting. Agendas are written in Slack (#meeting-agendas) and copied here.")
                     .font(.footnote).foregroundStyle(.secondary)
