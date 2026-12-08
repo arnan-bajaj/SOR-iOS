@@ -132,6 +132,7 @@ struct PeopleNotificationsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: Person.self) { PersonNotificationsView(person: $0) }
         .onAppear { model.wantPresence() }
+        .onDisappear { model.dropPresence() }
     }
 
     private func summary(_ p: Person) -> String {

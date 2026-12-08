@@ -84,7 +84,9 @@ struct SORApp: App {
                         model.watchSignups() // a new day moves the recent window
                         model.refreshCalendar(force: true)
                         UNUserNotificationCenter.current().setBadgeCount(0)
-                        model.presenceOpened()
+                        model.presenceActive()
+                    } else if phase == .background {
+                        model.presenceBackground()
                     }
                 }
         }

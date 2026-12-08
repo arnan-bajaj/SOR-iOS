@@ -85,6 +85,13 @@ final class AppModel {
     /// reports/{id}: admins only (AppModel+Safety)
     var reports: [Report] = []
     var presence: [PresenceEntry] = []
+    /// Who's Online (AppModel+Presence): this phone's writes, and the owners' listener while a page shows it.
+    @ObservationIgnored var presenceBeatTask: Task<Void, Never>?
+    @ObservationIgnored var presenceLeaveTask: Task<Void, Never>?
+    @ObservationIgnored var presenceSince: Date?
+    @ObservationIgnored var presenceCarry: Double = 0
+    @ObservationIgnored var presenceWatchers = 0
+    @ObservationIgnored var presenceDrop: Task<Void, Never>?
     var broadcasts: [Broadcast] = []
     /// People you've blocked, on this phone (AppModel+Safety)
     var blockedUids: Set<String> = []
@@ -281,6 +288,7 @@ final class AppModel {
         if demo { leaveDemo(); return }
         slackLinkSkipped = false
         Task {
+            await presenceEnd(write: true)
             await forgetPushToken() // while still signed in, so the rules allow it
             GIDSignIn.sharedInstance.signOut()
             try? Auth.auth().signOut()
@@ -353,6 +361,8 @@ final class AppModel {
             phase = .ready
             setUpPush()
             if let t = pendingPushToken { pendingPushToken = nil; savePushToken(t) }
+            // The scene was already active before sign-in finished, so it said nothing then.
+            if UIApplication.shared.applicationState == .active { presenceActive() }
         }
     }
 
@@ -640,6 +650,7 @@ final class AppModel {
         stopTeam()
         // Each can be refused until the rules let people delete their own documents; the account still goes.
         try? await db.document("arrivals/\(Day.iso())__\(me)").delete()
+        await presenceEnd(write: false)
         try? await db.document("presence/\(me)").delete()
         try? await db.document("userDetails/\(me)").delete()
         try? await db.document("users/\(me)").delete()
