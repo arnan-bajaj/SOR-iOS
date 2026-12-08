@@ -68,6 +68,25 @@ extension AppModel {
         return (agendaDocs.filter { $0.track == track.rawValue }, googleDocs.filter { $0.track == track.rawValue })
     }
 
+    /// What's planned for one meeting, shown in its sheet under who's coming (agendaBlockHTML / trackAgendaHTML on
+    /// the website): Slack agendas posted for that day, and for a Board, Build Committee or Operations meeting its
+    /// agenda document or Google Doc.
+    func agendas(for event: CalEvent) -> (slack: [Agenda], docs: [AgendaDoc], google: [GoogleDoc]) {
+        let track = event.track
+        let slack = agendas.filter { a in
+            !a.removed && (a.dates.isEmpty ? [a.date] : a.dates).contains(event.dayKey) && CalEvent.track(of: a.title) == track
+        }
+        guard let t = Track(rawValue: track), t != .board || canSeeBoardRoom else { return (slack, [], []) }
+        let d = docs(for: t)
+        return (slack, d.agendas.filter { $0.date == event.dayKey }, d.google.filter { $0.date == event.dayKey && !$0.url.isEmpty })
+    }
+
+    /// Loads what agendas(for:) reads.
+    func wantMeetingAgendas(_ event: CalEvent) {
+        wantAgendas()
+        if !event.track.isEmpty { wantAgendaDocs() }
+    }
+
     // MARK: The team's attendance (Analytics)
 
     func wantTeamAttendance() {

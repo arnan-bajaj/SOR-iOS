@@ -377,6 +377,7 @@ struct Agenda: Identifiable, Hashable {
     var title: String
     var body: String
     var date: String
+    var dates: [String] // a multi-day agenda's days (agendasOn in mod-agendas)
     var subteamIds: [String]
     var authorName: String
     var permalink: String
@@ -387,6 +388,7 @@ struct Agenda: Identifiable, Hashable {
         title = d.str("title")
         body = d.str("body")
         date = d.str("date")
+        dates = d.strs("dates")
         subteamIds = d.strs("subteamIds")
         authorName = d.str("authorName")
         permalink = d.str("permalink")

@@ -470,6 +470,7 @@ struct MeetingDetailView: View {
                     people("Leadership", list.filter { !$0.isAdult && $0.leader })
                     people("Students", list.filter { !$0.isAdult && !$0.leader })
                 }
+                agendaSection
                 if !event.description.isEmpty {
                     Section("Details") { Text(event.description).textSelection(.enabled) }
                 }
@@ -477,7 +478,11 @@ struct MeetingDetailView: View {
             .scrollContentBackground(.hidden)
             .appBackground()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .onAppear { model.wantMeetingAgendas(event) }
             .navigationDestination(for: WebLink.self) { WebPageView(title: $0.title, path: $0.path) }
+            .navigationDestination(for: Agenda.self) { AgendaDetailView(agenda: $0) }
+            .navigationDestination(for: AgendaDoc.self) { AgendaDocView(doc: $0) }
+            .navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
             .sheet(isPresented: $addingPeople) { if let sh { AddPeopleView(shift: sh) } }
         }
         .presentationDetents([.large])
@@ -495,6 +500,47 @@ struct MeetingDetailView: View {
                     }
                     .swipeActions {
                         if model.isLead { Button("Remove", role: .destructive) { model.removeSignup(s) } }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The meeting's agenda, under who's coming: what was posted in Slack for the day, and for a Board, Build
+    /// Committee or Operations meeting its agenda document or Google Doc. Nothing when there isn't one yet.
+    @ViewBuilder private var agendaSection: some View {
+        let a = model.agendas(for: event)
+        if !a.slack.isEmpty || !a.docs.isEmpty || !a.google.isEmpty {
+            Section("Agenda") {
+                ForEach(a.slack) { ag in
+                    NavigationLink(value: ag) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(ag.title).font(.body.weight(.medium))
+                            if !ag.authorName.isEmpty { Text(ag.authorName).font(.caption).foregroundStyle(.secondary) }
+                            Text(AgendaText.plain(ag.body)).font(.subheadline).foregroundStyle(.secondary).lineLimit(4)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+                ForEach(a.docs) { d in
+                    NavigationLink(value: d) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(Track(rawValue: d.track)?.label ?? "Meeting") agenda").font(.body.weight(.medium))
+                            Text(d.items.isEmpty ? "No topics yet" : "\(d.items.count) topic\(d.items.count == 1 ? "" : "s")\(d.totalMinutes > 0 ? " · \(d.totalMinutes) min" : "")")
+                                .font(.caption).foregroundStyle(.secondary)
+                            ForEach(Array(d.items.prefix(5).enumerated()), id: \.offset) { _, it in
+                                Text("• \(it.topic)\(it.who.isEmpty ? "" : " (\(it.who))")").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            if d.items.count > 5 { Text("+ \(d.items.count - 5) more").font(.caption).foregroundStyle(.tertiary) }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+                ForEach(a.google) { g in
+                    if let url = URL(string: g.url) {
+                        Link(destination: url) {
+                            Label(g.title.isEmpty ? "Agenda (Google Doc)" : g.title, systemImage: "doc.richtext.fill")
+                        }
                     }
                 }
             }

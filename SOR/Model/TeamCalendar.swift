@@ -39,7 +39,8 @@ struct CalEvent: Identifiable, Hashable {
     var isNotCompeting: Bool { title.range(of: "not competing", options: .caseInsensitive) != nil }
     var isHangar: Bool { title.range(of: "hangar", options: .caseInsensitive) != nil }
     /// trackFromTitle in mod-state
-    var track: String {
+    var track: String { Self.track(of: title) }
+    static func track(of title: String) -> String {
         if title.range(of: "build committee", options: .caseInsensitive) != nil { return "build" }
         if title.range(of: #"board (meeting|mtg)"#, options: [.caseInsensitive, .regularExpression]) != nil { return "board" }
         if title.range(of: "operations", options: .caseInsensitive) != nil { return "ops" }
