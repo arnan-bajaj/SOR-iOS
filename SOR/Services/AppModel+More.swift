@@ -52,15 +52,15 @@ extension AppModel {
         }
     }
 
-    /// The days Defer offers: from the reminder's own day, or today once that has passed or it went out.
+    /// The days Defer offers (openDeferPop in index.html): Tomorrow, In 3 days… count from today, and only the ones
+    /// after the reminder's own day are offered. One further out than all of them gets the steps from its day ("1 week later").
     func deferChoices(_ r: TeamReminder) -> [(label: String, day: String)] {
         let today = Day.iso()
-        let from = !r.sent && r.date > today ? r.date : today
-        guard let base = Day.date(from) else { return [] }
-        return [(1, "Tomorrow"), (3, "In 3 days"), (7, "In a week"), (14, "In 2 weeks")].compactMap { n, label in
-            guard let d = Calendar.current.date(byAdding: .day, value: n, to: base) else { return nil }
-            return (from == today ? label : "\(n == 1 ? "1 day" : n == 7 ? "1 week" : n == 14 ? "2 weeks" : "\(n) days") later", Day.iso(d))
-        }
+        let after = r.sent || r.date < today ? today : r.date
+        let steps: [(Int, String, String)] = [(1, "Tomorrow", "1 day later"), (3, "In 3 days", "3 days later"), (7, "In a week", "1 week later"), (14, "In 2 weeks", "2 weeks later")]
+        func plus(_ iso: String, _ n: Int) -> String { Day.date(iso).flatMap { Calendar.current.date(byAdding: .day, value: n, to: $0) }.map { Day.iso($0) } ?? iso }
+        let fromToday = steps.map { (label: $0.1, day: plus(today, $0.0)) }.filter { $0.day > after }
+        return fromToday.isEmpty ? steps.map { (label: $0.2, day: plus(after, $0.0)) } : fromToday
     }
 
     func deleteTeamReminder(_ r: TeamReminder) {
