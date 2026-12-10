@@ -132,12 +132,15 @@ struct TeamRemindersView: View {
     @State private var text = ""
     @State private var when = Calendar.current.date(bySettingHour: 16, minute: 0, second: 0, of: Date().addingTimeInterval(86400)) ?? Date()
     @State private var saving = false
+    @State private var deferring: TeamReminder?
+    @State private var picking: TeamReminder?
+    @State private var pickDay = Date()
 
     var body: some View {
         let now = Date().timeIntervalSince1970 * 1000
         let mine = model.teamReminders.filter { $0.track == track.rawValue }
-        let upcoming = mine.filter { $0.sentAt == 0 && $0.sendAt > now - 7 * 86_400_000 }.sorted { $0.sendAt < $1.sendAt }
-        let sent = mine.filter { $0.sentAt > 0 }.sorted { $0.sendAt > $1.sendAt }.prefix(10)
+        let upcoming = mine.filter { !$0.sent && $0.sendAt > now - 7 * 86_400_000 }.sorted { $0.sendAt < $1.sendAt }
+        let sent = mine.filter { $0.sent }.sorted { $0.sendAt > $1.sendAt }.prefix(10)
         let channel = model.reminderChannel(track)
         List {
             if model.canEdit {
@@ -173,20 +176,53 @@ struct TeamRemindersView: View {
         }
         .scrollContentBackground(.hidden)
         .onAppear { model.wantTeamReminders() }
+        .confirmationDialog(deferring?.sent == true ? "Remind again" : "Defer reminder",
+                            isPresented: Binding(get: { deferring != nil }, set: { if !$0 { deferring = nil } }), titleVisibility: .visible, presenting: deferring) { r in
+            ForEach(model.deferChoices(r), id: \.day) { c in
+                Button("\(c.label) · \(Day.date(c.day)?.formatted(.dateTime.weekday(.abbreviated).month().day()) ?? c.day)") { model.deferTeamReminder(r, to: c.day) }
+            }
+            Button("Another day…") {
+                pickDay = Calendar.current.date(byAdding: .day, value: 1, to: max(Day.date(r.date) ?? Date(), Date())) ?? Date()
+                picking = r
+            }
+        } message: { r in Text("Posts at the same time of day\(r.sent ? ", once more" : "").") }
+        .sheet(item: $picking) { r in
+            NavigationStack {
+                DatePicker("Day", selection: $pickDay, in: (Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date())..., displayedComponents: .date)
+                    .datePickerStyle(.graphical).padding()
+                    .navigationTitle(r.sent ? "Remind again" : "Defer to")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { picking = nil } }
+                        ToolbarItem(placement: .confirmationAction) { Button("Move") { model.deferTeamReminder(r, to: Day.iso(pickDay)); picking = nil } }
+                    }
+                Spacer()
+            }
+            .presentationDetents([.medium, .large])
+        }
     }
 
     private func reminderRow(_ r: TeamReminder) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(r.text)
             HStack(spacing: 6) {
-                Image(systemName: r.sentAt > 0 ? "checkmark.circle.fill" : "clock")
+                Image(systemName: r.sent ? "checkmark.circle.fill" : "clock")
                 Text(Date(timeIntervalSince1970: r.sendAt / 1000).formatted(.dateTime.weekday(.abbreviated).month().day().hour().minute()))
                 if let p = model.person(r.createdBy) { Text("· \(p.firstName)") }
             }
             .font(.caption).foregroundStyle(.secondary)
         }
         .swipeActions {
-            if model.isLead || r.createdBy == model.uid { Button("Delete", role: .destructive) { model.deleteTeamReminder(r) } }
+            if model.isLead || r.createdBy == model.uid {
+                Button("Delete", role: .destructive) { model.deleteTeamReminder(r) }
+                Button(r.sent ? "Again" : "Defer") { deferring = r }.tint(.orange)
+            }
+        }
+        .contextMenu {
+            if model.isLead || r.createdBy == model.uid {
+                Button { deferring = r } label: { Label(r.sent ? "Remind again" : "Defer", systemImage: "clock.arrow.circlepath") }
+                Button(role: .destructive) { model.deleteTeamReminder(r) } label: { Label("Delete", systemImage: "trash") }
+            }
         }
     }
 }

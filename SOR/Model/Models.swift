@@ -524,10 +524,12 @@ struct RosterPerson: Identifiable, Hashable {
 struct TeamReminder: Identifiable, Hashable {
     let id: String
     var text, track, date, time, createdBy: String
-    var sendAt, sentAt: Double
+    var sendAt, sentAt, sentFor: Double
     init(id: String, _ d: Doc) {
         self.id = id
         text = d.str("text"); track = d.str("track"); date = d.str("date"); time = d.str("time"); createdBy = d.str("createdBy")
-        sendAt = d.num("sendAt"); sentAt = d.num("sentAt")
+        sendAt = d.num("sendAt"); sentAt = d.num("sentAt"); sentFor = d.num("sentFor")
     }
+    /// Posted for its current time. A deferred one (sendAt moved after it went out) is upcoming again, like noteSent on the website.
+    var sent: Bool { sentFor > 0 && sentFor == sendAt }
 }

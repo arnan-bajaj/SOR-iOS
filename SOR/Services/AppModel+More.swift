@@ -32,6 +32,37 @@ extension AppModel {
         try await db.collection("teamReminders").addDocument(data: data)
     }
 
+    /// Defer: move a reminder to another day at the same time (deferNote in index.html). A sent one posts again then,
+    /// since the bot posts whenever sentFor isn't the current sendAt. The rules let only date, time and sendAt change.
+    func deferTeamReminder(_ r: TeamReminder, to day: String) {
+        let time = r.time.isEmpty ? "09:00" : r.time
+        let hm = time.split(separator: ":").compactMap { Int($0) }
+        guard let base = Day.date(day),
+              let at = Calendar.current.date(bySettingHour: hm.first ?? 9, minute: hm.count > 1 ? hm[1] : 0, second: 0, of: base) else { return }
+        guard at.timeIntervalSinceNow > 60 else { toast = "Pick a day that hasn't passed yet."; return }
+        let sendAt = Int64(at.timeIntervalSince1970 * 1000)
+        let patch: Doc = ["date": day, "time": time, "sendAt": sendAt]
+        let msg = "The bot will post it \(at.formatted(.dateTime.weekday(.wide).month().day().hour().minute()))."
+        if demo {
+            if let i = teamReminders.firstIndex(where: { $0.id == r.id }) { teamReminders[i].date = day; teamReminders[i].time = time; teamReminders[i].sendAt = Double(sendAt) }
+            toast = msg; return
+        }
+        db.document("teamReminders/\(r.id)").updateData(patch) { [weak self] err in
+            MainActor.assumeIsolated { self?.toast = err.map { Self.friendly($0) } ?? msg }
+        }
+    }
+
+    /// The days Defer offers: from the reminder's own day, or today once that has passed or it went out.
+    func deferChoices(_ r: TeamReminder) -> [(label: String, day: String)] {
+        let today = Day.iso()
+        let from = !r.sent && r.date > today ? r.date : today
+        guard let base = Day.date(from) else { return [] }
+        return [(1, "Tomorrow"), (3, "In 3 days"), (7, "In a week"), (14, "In 2 weeks")].compactMap { n, label in
+            guard let d = Calendar.current.date(byAdding: .day, value: n, to: base) else { return nil }
+            return (from == today ? label : "\(n == 1 ? "1 day" : n == 7 ? "1 week" : n == 14 ? "2 weeks" : "\(n) days") later", Day.iso(d))
+        }
+    }
+
     func deleteTeamReminder(_ r: TeamReminder) {
         if demo { teamReminders.removeAll { $0.id == r.id }; return }
         db.document("teamReminders/\(r.id)").delete { [weak self] err in
