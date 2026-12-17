@@ -28,6 +28,11 @@ struct ActionItemDetailView: View {
             Section {
                 TextField("What needs doing?", text: $text, axis: .vertical).font(.title3.weight(.semibold)).focused($editing).disabled(!edit)
                 Toggle(isOn: Binding(get: { a.done }, set: { model.setDone(a, $0) })) { Label("Done", systemImage: "checkmark.circle") }.disabled(!edit)
+            } footer: {
+                if a.done && !a.doneBy.isEmpty {
+                    let who = model.person(a.doneBy)?.firstName ?? (a.doneByName.split(separator: " ").first.map(String.init) ?? "Someone")
+                    Text("Ticked off by \(who) · \(Date(timeIntervalSince1970: a.doneAt / 1000).formatted(date: .abbreviated, time: .shortened))")
+                }
             }
             .listRowBackground(Color.row)
             Section {

@@ -164,13 +164,15 @@ extension AppModel {
     func canRemove(_ a: ActionItem) -> Bool { a.confidential ? isBoardMember : (isLead || (canEdit && a.createdBy == uid)) }
 
     func setDone(_ a: ActionItem, _ done: Bool) {
-        patch(a, ["done": done])
+        // Who ticked it off, and when (cleared when it's un-ticked): the same fields as the website
+        patch(a, done ? ["done": true, "doneBy": uid, "doneByName": profile?.name ?? "", "doneAt": Date().timeIntervalSince1970 * 1000]
+                      : ["done": false, "doneBy": NSNull(), "doneByName": NSNull(), "doneAt": NSNull()])
     }
 
     func patch(_ a: ActionItem, _ p: Doc) {
         if demo {
             if let i = actionItems.firstIndex(where: { $0.id == a.id }) {
-                var d: Doc = ["text": a.text, "ownerUids": a.ownerUids, "dueDate": a.dueDate, "done": a.done, "track": a.track, "assignedOn": a.assignedOn, "createdBy": a.createdBy, "seasonId": a.seasonId]
+                var d: Doc = ["text": a.text, "ownerUids": a.ownerUids, "dueDate": a.dueDate, "done": a.done, "track": a.track, "assignedOn": a.assignedOn, "createdBy": a.createdBy, "seasonId": a.seasonId, "doneBy": a.doneBy, "doneByName": a.doneByName, "doneAt": a.doneAt]
                 d.merge(p) { _, n in n }
                 actionItems[i] = ActionItem(id: a.id, d)
             }

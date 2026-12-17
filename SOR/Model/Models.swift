@@ -418,8 +418,14 @@ struct ActionItem: Identifiable, Hashable {
     var confidential: Bool
     var reminders: [Int]
     var promotedTaskId: String
+    var doneBy: String
+    var doneByName: String
+    var doneAt: Double
     init(id: String, _ d: Doc, confidential: Bool = false) {
         self.id = id
+        doneBy = d.str("doneBy")
+        doneByName = d.str("doneByName")
+        doneAt = d.num("doneAt")
         reminders = (d["reminders"] as? [Any])?.compactMap { ($0 as? NSNumber)?.intValue } ?? []
         promotedTaskId = d.str("promotedTaskId")
         text = d.str("text")
