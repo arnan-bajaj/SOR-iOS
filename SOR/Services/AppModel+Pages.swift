@@ -169,31 +169,7 @@ extension AppModel {
         return (day, parts.map { $0.data().str("text") }.joined(separator: "\n"))
     }
 
-    // MARK: Timeline
-
-    struct Goal: Identifiable {
-        let task: TaskItem
-        let parts: [TaskItem]
-        let late: Bool
-        var id: String { task.id }
-        var done: Int
-    }
-
-    /// The Pinboard's big notes: team goals, plus subteam priorities that aren't part of a team goal, in date order.
-    var pinboardGoals: [Goal] {
-        let live = tasks
-        let goals = live.filter(\.isGoal)
-        let inTeamGoal = Set(goals.filter { $0.subteamId == "goals" }.flatMap(\.childIds))
-        let fortnight = Date().addingTimeInterval(-14 * 86400).timeIntervalSince1970 * 1000
-        let today = Day.iso()
-        return goals
-            .filter { ($0.subteamId == "goals" || !inTeamGoal.contains($0.id)) && (!isDone($0) || $0.updatedAt > fortnight) }
-            .sorted { ($0.dueDate.isEmpty ? "9999" : $0.dueDate, $0.position) < ($1.dueDate.isEmpty ? "9999" : $1.dueDate, $1.position) }
-            .map { g in
-                let parts = g.childIds.compactMap { id in live.first { $0.id == id } }
-                return Goal(task: g, parts: parts, late: !isDone(g) && !g.dueDate.isEmpty && g.dueDate < today, done: parts.filter(isDone).count)
-            }
-    }
+    // MARK: Timeline (the rest is in AppModel+Timeline.swift)
 
     /// Running late: past its date, or waiting on something unfinished that's due after it (the Schedule's forecast, simplified).
     func isLate(_ t: TaskItem) -> Bool {

@@ -58,6 +58,12 @@ extension AppModel {
                 "createdBy": "demo-you", "createdAt": 0, "commentCount": i == 0 ? 1 : 0,
             ]
         }
+        // A plan for the Timeline: when each starts, and two that wait on another (cutting gussets is held up by the CAD)
+        for (i, before) in [0: 6, 1: 4, 2: 6, 3: 3, 4: 8, 5: 2, 8: 5] { docs["t\(i)"]?["startDate"] = day((seed[i].4 ?? 0) - before) }
+        docs["t5"]?["blockedBy"] = ["t4"]
+        docs["t1"]?["blockedBy"] = ["t0"]
+        docs["g3"] = ["title": "Practice bot rebuilt", "subteamId": "goals", "columnId": "todo", "isGoal": true, "childIds": ["t4", "t5", "t1"],
+                      "dueDate": day(11), "priority": "high", "position": 2.0, "createdBy": "demo-you", "createdAt": 0]
         // A team goal made of three of those tasks, and a subteam priority
         docs["g1"] = ["title": "Drivetrain ready for week 0", "subteamId": "goals", "columnId": "doing", "isGoal": true, "childIds": ["t0", "t3", "t8"],
                       "dueDate": day(10), "priority": "high", "position": 0.0, "createdBy": "demo-you", "createdAt": 0]
