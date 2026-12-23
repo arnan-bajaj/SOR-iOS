@@ -96,11 +96,12 @@ private func span(_ a: Int, _ b: Int) -> String {
 }
 
 private extension SeasonPlan {
-    /// "Held back to Jan 30 by Choose the final concept", or nil when it's on time.
+    private func late(_ r: Row) -> String { "\(r.slip) day\(r.slip == 1 ? "" : "s") late" }
+    /// "5 days late, waiting on Choose the final concept", or nil when it's on time.
     func trouble(_ r: Row) -> String? {
         guard r.late else { return nil }
-        if r.heldBack, let by = rows[r.by] { return "Held back to \(short(r.finish)) by \(by.item.title)" }
-        return "Overdue since \(short(r.due!))"
+        if r.heldBack, let by = rows[r.by] { return "\(late(r)), waiting on \(by.item.title)" }
+        return late(r)
     }
 }
 
@@ -123,7 +124,8 @@ private struct ScheduleChart: View {
     let plan: SeasonPlan
     @Binding var sheet: SeasonTimelineView.Sheet?
     @AppStorage("timelineFolded") private var foldedIds = ""
-    @AppStorage("timelineScale") private var scale = 9.0
+    @AppStorage("timelineZoom") private var zoom = "season"
+    @State private var viewW = 360.0
     @ScaledMetric(relativeTo: .subheadline) private var rowH = 66.0
     private let headH = 46.0
 
@@ -142,24 +144,26 @@ private struct ScheduleChart: View {
         let first = min(shown.map { $0.start! }.min() ?? plan.today, plan.today) - 7
         let lo = first - weekday(first)
         let hi = max(shown.map { max($0.due!, $0.finish) }.max() ?? 0, nextComp ?? 0, plan.today + 21) + 10
+        let fit = viewW / Double(hi - lo) // the whole season, edge to edge
+        let scale = zoom == "days" ? 26 : zoom == "weeks" ? max(11, fit) : fit
         let width = Double(hi - lo) * scale, height = headH + Double(items.count) * rowH
 
         VStack(alignment: .leading, spacing: 10) {
             ScrollViewReader { scroll in
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Picker("Zoom", selection: $scale) { Text("Days").tag(26.0); Text("Weeks").tag(9.0); Text("Months").tag(4.0) }.pickerStyle(.segmented)
+                        Picker("Zoom", selection: $zoom) { Text("Season").tag("season"); Text("Weeks").tag("weeks"); Text("Days").tag("days") }.pickerStyle(.segmented)
                         Button("Today") { withAnimation(still ? nil : .smooth) { scroll.scrollTo("today", anchor: UnitPoint(x: 0.25, y: 0)) } }
                             .buttonStyle(.bordered).buttonBorderShape(.capsule)
                     }
                     ZStack(alignment: .topLeading) {
                         ScrollView(.horizontal, showsIndicators: false) {
                             ZStack(alignment: .topLeading) {
-                                grid(lo: lo, hi: hi, comps: comps, height: height)
+                                grid(lo: lo, hi: hi, scale: scale, comps: comps, rows: items.count)
                                 Color.clear.frame(width: 1, height: 1).id("today").padding(.leading, Double(plan.today - lo) * scale)
                                 ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
                                     if case .line(let l) = item, let r = plan.rows[l.id] {
-                                        bar(r, lo: lo).frame(width: width, height: rowH, alignment: .topLeading)
+                                        bar(r, lo: lo, scale: scale).frame(width: width, height: rowH, alignment: .topLeading)
                                             .contentShape(Rectangle())
                                             .onTapGesture { sheet = .task(l.id) }
                                             .offset(y: headH + Double(i) * rowH)
@@ -185,36 +189,40 @@ private struct ScheduleChart: View {
                         .padding(.top, headH)
                     }
                     .frame(height: height)
+                    .onGeometryChange(for: Double.self) { $0.size.width } action: { viewW = $0 }
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .glass(20)
                 }
                 .onAppear { scroll.scrollTo("today", anchor: UnitPoint(x: 0.25, y: 0)) }
-                .onChange(of: scale) { scroll.scrollTo("today", anchor: UnitPoint(x: 0.25, y: 0)) }
+                .onChange(of: zoom) { scroll.scrollTo("today", anchor: UnitPoint(x: 0.25, y: 0)) }
             }
-            Text("Tap a row to change its dates or what it waits on. Red means it can't make its date.").font(.footnote).foregroundStyle(.secondary)
+            Text("Tap a row to change its dates or what it waits on. Red is how far it slips.").font(.footnote).foregroundStyle(.secondary)
         }
     }
 
     private func weekday(_ day: Int) -> Int { ((day + 3) % 7 + 7) % 7 } // Monday is 0
 
-    private func grid(lo: Int, hi: Int, comps: [(day: Int, title: String)], height: Double) -> some View {
+    /// The dates at the top, and lines down the bars only: nothing runs through the words.
+    private func grid(lo: Int, hi: Int, scale: Double, comps: [(day: Int, title: String)], rows: Int) -> some View {
         Canvas { ctx, size in
             func line(_ day: Int, _ color: Color, _ w: Double, from: Double) {
                 let x = Double(day - lo) * scale
-                ctx.fill(Path(CGRect(x: x - w / 2, y: from, width: w, height: size.height - from)), with: .color(color))
+                var p = Path(CGRect(x: x - w / 2, y: from, width: w, height: headH - from))
+                for r in 0..<rows { p.addRect(CGRect(x: x - w / 2, y: headH + Double(r + 1) * rowH - 26, width: w, height: 24)) }
+                ctx.fill(p, with: .color(color))
             }
             var lastTick = -100.0, lastMonth = -200.0
             for d in lo..<hi {
                 let x = Double(d - lo) * scale, iso = SeasonPlan.iso(d)
                 if weekday(d) == 0 {
                     line(d, .secondary.opacity(0.16), 1, from: headH - 6)
-                    if x - lastTick >= 46, abs(x - Double(plan.today - lo) * scale) > 34 { // not under the word Today
+                    if x - lastTick >= 46, x > 10, x < size.width - 10, abs(x - Double(plan.today - lo) * scale) > 34 { // not under the word Today
                         ctx.draw(Text(iso.suffix(2).replacingOccurrences(of: "^0", with: "", options: .regularExpression)).font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: x, y: 32))
                         lastTick = x
                     }
                 }
                 if d == lo || iso.hasSuffix("-01"), let date = Day.date(iso) {
-                    if x - lastMonth > 90 || iso.hasSuffix("-01") && lastMonth < 0 {
+                    if x - lastMonth > 82, x < size.width - 70 {
                         ctx.draw(Text(date.formatted(.dateTime.month(.wide))).font(.caption.weight(.bold)), at: CGPoint(x: x + 6, y: 13), anchor: .leading)
                         lastMonth = x
                     }
@@ -231,7 +239,7 @@ private struct ScheduleChart: View {
     }
 
     /// The bar under the title: what's planned, and in red how far it's really pushed.
-    private func bar(_ r: SeasonPlan.Row, lo: Int) -> some View {
+    private func bar(_ r: SeasonPlan.Row, lo: Int, scale: Double) -> some View {
         let color = r.item.isGoal ? Brand.blue : model.subteam(r.item.subteamId)?.color ?? Brand.blue
         let x = Double(r.start! - lo) * scale, w = max(10, Double(r.due! - r.start! + 1) * scale)
         let y = rowH - 20
@@ -247,10 +255,12 @@ private struct ScheduleChart: View {
                 Capsule().fill(color).frame(width: w * part, height: 6).offset(x: x, y: y + 3)
                 RoundedRectangle(cornerRadius: 3).fill(r.item.done ? .green : r.late ? .red : color).frame(width: 13, height: 13).rotationEffect(.degrees(45)).offset(x: x + w - 7, y: y - 0.5)
             } else {
-                Capsule().fill(color.opacity(r.item.done ? 0.35 : 0.85)).frame(width: w, height: 12).offset(x: x, y: y)
+                Capsule().fill(color.opacity(r.item.done ? 0.3 : started(r) ? 1 : 0.55)).frame(width: w, height: 12).offset(x: x, y: y)
             }
         }
     }
+
+    private func started(_ r: SeasonPlan.Row) -> Bool { (model.task(r.item.id)?.columnId ?? "todo") != "todo" }
 
     private func label(_ l: SeasonPlan.Line, _ r: SeasonPlan.Row, _ folded: Set<String>) -> some View {
         let color = r.item.isGoal ? Brand.blue : model.subteam(r.item.subteamId)?.color ?? Brand.blue
@@ -274,7 +284,7 @@ private struct ScheduleChart: View {
                 HStack(spacing: 6) {
                     StateIcon(row: r, color: color).font(.footnote)
                     Text(r.item.title).font(r.item.isGoal ? .subheadline.weight(.bold) : .subheadline.weight(.medium))
-                        .strikethrough(r.item.done || r.late, color: r.late ? .red : .secondary)
+                        .strikethrough(r.item.done)
                         .foregroundStyle(r.item.done ? .secondary : .primary).lineLimit(1).minimumScaleFactor(0.75)
                 }
                 Text(plan.trouble(r) ?? when).font(.caption).foregroundStyle(r.late ? .red : .secondary).lineLimit(1)
