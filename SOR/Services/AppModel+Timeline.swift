@@ -3,15 +3,16 @@ import Foundation
 
 /// The Timeline's plan and the changes people make to it. Every write is the website's (`mod-timeline` in index.html).
 extension AppModel {
-    /// This season's tasks as a plan: what's due when, and what's running late because of something else.
+    /// This season's tasks as a plan: what's on now, what's next and what has to be fixed.
     var seasonPlan: SeasonPlan {
         SeasonPlan(tasks.map {
             .init(id: $0.id, title: $0.title, subteamId: $0.subteamId, startDate: $0.startDate, dueDate: $0.dueDate, newDueDate: $0.newDueDate,
-                  blockedBy: $0.blockedBy, childIds: $0.childIds, isGoal: $0.isGoal, done: isDone($0))
+                  blockedBy: $0.blockedBy, childIds: $0.childIds, isGoal: $0.isGoal, done: isDone($0),
+                  active: !$0.columnId.isEmpty && $0.columnId != "todo", position: $0.position, who: $0.assigneeUids)
         }, today: SeasonPlan.day(Day.iso())!)
     }
 
-    /// Business and Outreach, the subteams the Operations VP covers: on the Schedule only inside a goal with technical steps.
+    /// Business and Outreach, the subteams the Operations VP covers: on the Timeline only inside a goal with technical steps.
     var opsSubteams: Set<String> {
         let ids = settings["leadership"]?.docs("positions").first { $0.str("id") == "ovp" }?.strs("subteamIds") ?? []
         return Set(ids.isEmpty ? ["biz", "media"] : ids)
@@ -22,7 +23,7 @@ extension AppModel {
 
     private func change(_ id: String, _ patch: Doc) -> TaskChange? {
         guard let t = task(id) else { return nil }
-        let was: Doc = ["dueDate": t.dueDate, "newDueDate": t.newDueDate, "startDate": t.startDate, "blockedBy": t.blockedBy, "childIds": t.childIds]
+        let was: Doc = ["dueDate": t.dueDate, "newDueDate": t.newDueDate, "startDate": t.startDate, "columnId": t.columnId, "blockedBy": t.blockedBy, "childIds": t.childIds]
         return TaskChange(id: id, patch: patch, before: was.filter { patch[$0.key] != nil })
     }
 
@@ -39,36 +40,21 @@ extension AppModel {
         batch.commit { [weak self] err in MainActor.assumeIsolated { if let err { self?.toast = Self.friendly(err) } } }
     }
 
-    /// New days for a task. Returns the change (for Undo) and how many later tasks it now holds up that it didn't before.
-    func setDays(_ id: String, start: Int?, due: Int) -> (changes: [TaskChange], held: Int)? {
+    /// New days for a task, and for the steps after it that couldn't start on time any more. Returns the changes (for Undo) and how
+    /// many later steps moved with it.
+    func setDays(_ id: String, start: Int?, due: Int) -> (changes: [TaskChange], later: Int)? {
         let plan = seasonPlan
-        guard let c = change(id, plan.datePatch(id, start: start, due: due)) else { return nil }
-        let was = Set(plan.held(behind: id).map(\.item.id))
+        guard let r = plan.rows[id], let c = change(id, plan.datePatch(id, start: start, due: due)) else { return nil }
+        let later = r.item.isGoal ? [] : plan.later(than: id, start: start ?? due, due: due).compactMap { change($0.id, plan.datePatch($0.id, start: $0.start, due: $0.due)) }
+        apply([c] + later)
+        return ([c] + later, later.count)
+    }
+
+    /// Into Done, from the Timeline's things to fix.
+    func markDone(_ id: String) -> [TaskChange] {
+        guard let c = change(id, ["columnId": doneColumnId]) else { return [] }
         apply([c])
-        // The database's own copy can be a moment behind, so work the new plan out from the change itself
-        let held = planned(with: [c]).held(behind: id)
-        return ([c], held.contains { !was.contains($0.item.id) } ? held.count : 0)
-    }
-
-    /// Moves everything this task holds up to the days it can really happen.
-    func moveHeld(behind id: String, after changes: [TaskChange]) -> [TaskChange] {
-        let plan = planned(with: changes)
-        let moves = plan.held(behind: id).compactMap { r in change(r.item.id, plan.datePatch(r.item.id, start: r.item.isGoal ? nil : r.from, due: r.finish)) }
-        apply(moves)
-        return moves
-    }
-
-    private func planned(with changes: [TaskChange]) -> SeasonPlan {
-        let p = seasonPlan
-        return SeasonPlan(p.order.map { id in
-            var i = p.rows[id]!.item
-            for c in changes where c.id == id {
-                if let v = c.patch["dueDate"] as? String { i.dueDate = v }
-                if let v = c.patch["newDueDate"] as? String { i.newDueDate = v }
-                if let v = c.patch["startDate"] as? String { i.startDate = v }
-            }
-            return i
-        }, today: p.today)
+        return [c]
     }
 
     /// What it waits on, or a goal's steps. Nil if that would go in a circle.

@@ -1,88 +1,209 @@
 import SwiftUI
 
-/// Timeline: the Schedule (each goal and its steps on a chart, with what's running late) and the Pinboard (the same goals as
-/// sticky notes, in date order, with competitions where they fall). The website's Timeline, laid out for a phone.
+/// Timeline: the season's goals and the steps to get there, in date order down the page. The website's Timeline on a phone.
+/// The top says what's on now, what's next and how long until the next competition; under it are the things to fix, each with a
+/// button that fixes it. Tapping a goal or a step opens its card, like everywhere else.
+/// Color always means the same thing: green done, blue on now, gray later, orange dates that don't fit, red overdue.
 struct SeasonTimelineView: View {
-    enum Mode: String, CaseIterable { case schedule = "Schedule", pinboard = "Pinboard" }
     enum Sheet: Identifiable {
-        case goal, step(String), task(String)
-        var id: String { switch self { case .goal: "goal"; case .step(let g): "step-\(g)"; case .task(let t): "task-\(t)" } }
+        case goal, step(String), date(SeasonPlan.Row), meeting(CalEvent)
+        var id: String {
+            switch self {
+            case .goal: "goal"
+            case .step(let g): "step-\(g)"
+            case .date(let r): "date-\(r.id)"
+            case .meeting(let e): "meeting-\(e.id)"
+            }
+        }
+    }
+    /// What just changed, and the way back.
+    struct ChangeNote: Equatable {
+        let id = UUID(), text: String, changes: [AppModel.TaskChange]
+        static func == (a: Self, b: Self) -> Bool { a.id == b.id }
     }
     @Environment(AppModel.self) private var model
-    @AppStorage("timelineMode") private var mode: Mode = .schedule
+    /// "all", "mine" or a subteam
+    @State private var show = "all"
+    @State private var allFixes = false
     @State private var sheet: Sheet?
+    @State private var note: ChangeNote?
 
     var body: some View {
         let plan = model.seasonPlan
+        let sections = plan.sections(ops: model.opsSubteams, show: show, me: model.uid)
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Picker("View", selection: $mode) { ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) } }
-                    .pickerStyle(.segmented)
+            VStack(alignment: .leading, spacing: 14) {
                 if !model.loaded.contains("tasks") && !model.demo { SkeletonRows(count: 4) }
-                else if plan.rows.values.contains(where: { $0.item.isGoal || !$0.undated }) {
-                    summary(plan)
-                    if mode == .pinboard { Pinboard(plan: plan, sheet: $sheet) } else { ScheduleChart(plan: plan, sheet: $sheet) }
-                } else { empty }
+                else if sections.isEmpty && show == "all" { empty }
+                else {
+                    PlanSummary(plan: plan, sections: sections, sheet: $sheet)
+                    fixes(plan, plan.problems(sections))
+                    showPicker(plan)
+                    if sections.isEmpty {
+                        Text(show == "mine" ? "Nothing on the timeline has your name on it." : "This subteam has nothing on the timeline.")
+                            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(24).glass(18)
+                    } else { PlanList(plan: plan, sections: sections, sheet: $sheet) }
+                    webPlan
+                }
             }
-            .padding(.horizontal, 16).padding(.bottom, 28)
+            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 28)
         }
         .appBackground(Brand.violet)
         .navigationTitle("Timeline")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if model.canEdit { ToolbarItem(placement: .primaryAction) { Button("Add goal", systemImage: "plus") { sheet = .goal } } }
+            if model.canEdit { ToolbarItem(placement: .primaryAction) { Button("Add a goal", systemImage: "plus") { sheet = .goal } } }
+        }
+        .safeAreaInset(edge: .bottom) { if let note { undoBar(note) } }
+        .task(id: note) {
+            guard note != nil else { return }
+            try? await Task.sleep(for: .seconds(10))
+            if !Task.isCancelled { note = nil }
         }
         .sheet(item: $sheet) { s in
             switch s {
             case .goal: GoalForm()
             case .step(let id): StepForm(goalId: id)
-            case .task(let id): PlanDetail(taskId: id)
+            case .date(let r): NewDateForm(row: r, today: plan.today) { due in move(r, start: r.item.isGoal ? nil : min(r.start ?? due, due), due: due) }
+            case .meeting(let e): MeetingDetailView(event: e)
             }
         }
         #if DEBUG
-        // Test hook for the Simulator: -timeline goal | step:<goal id> | task:<task id>
+        // Test hook for the Simulator: -timeline goal | step:<goal id>
         .onAppear {
             let args = ProcessInfo.processInfo.arguments
             guard let i = args.firstIndex(of: "-timeline"), i + 1 < args.count, sheet == nil else { return }
             let p = args[i + 1].split(separator: ":").map(String.init)
-            if p[0] == "pinboard" { mode = .pinboard } else if p[0] == "schedule" { mode = .schedule }
-            else if p[0] == "goal" { sheet = .goal } else if p.count > 1 { sheet = p[0] == "step" ? .step(p[1]) : .task(p[1]) }
+            if p[0] == "goal" { sheet = .goal } else if p[0] == "step", p.count > 1 { sheet = .step(p[1]) }
         }
         #endif
     }
 
-    private func summary(_ plan: SeasonPlan) -> some View {
-        let goals = plan.rows.values.filter { $0.item.isGoal && !$0.item.done }
-        let steps = Set(plan.rows.values.filter(\.item.isGoal).flatMap { plan.steps(of: $0.item.id) }).compactMap { plan.rows[$0] }.filter { !$0.item.isGoal }
-        let late = goals.filter(\.late).count
-        return VStack(spacing: 10) {
-            if let c = model.nextCompetition {
-                let n = max(0, Day.until(c.dayKey) ?? 0)
-                HStack(spacing: 12) {
-                    Image(systemName: "trophy.fill").foregroundStyle(Brand.amber)
-                    Text("\(n) day\(n == 1 ? "" : "s")").font(.headline).monospacedDigit()
-                    Text("to \(c.title)").font(.subheadline).foregroundStyle(.secondary)
+    // MARK: Things to fix: said in a sentence, with the button that fixes it
+
+    @ViewBuilder private func fixes(_ plan: SeasonPlan, _ list: [SeasonPlan.Row]) -> some View {
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("\(count(list.count, "thing")) to fix").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                ForEach(allFixes ? list : Array(list.prefix(1))) { fix(plan, $0) } // one, so the plan itself is in sight
+                if list.count > 1 {
+                    Button(allFixes ? "Show fewer" : "Show all \(list.count)") { allFixes.toggle() }.font(.subheadline.weight(.semibold)).padding(.leading, 30)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(14).glass(18)
+        }
+    }
+
+    private func fix(_ plan: SeasonPlan, _ r: SeasonPlan.Row) -> some View {
+        let s = plan.status(r)
+        let said = words(for: r, s, plan)
+        return VStack(alignment: .leading, spacing: 10) {
+            TaskLink(id: r.id) {
+                HStack(alignment: .top, spacing: 10) {
+                    KindIcon(kind: s.kind)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(said.what).font(.subheadline.weight(.semibold))
+                        Text(said.why).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                 }
-                .padding(14).glass(18)
             }
-            HStack(spacing: 10) {
-                StatTile(value: "\(goals.count - late) of \(goals.count)", label: "goals on track", systemImage: "target", color: late > 0 ? .red : .green)
-                StatTile(value: "\(steps.filter(\.item.done).count) of \(steps.count)", label: "steps done", systemImage: "checkmark", color: Brand.blue)
+            if model.canEdit {
+                HStack(spacing: 8) {
+                    if let c = s.clash {
+                        Button("Move it to \(short(c.to))") { move(r, start: r.item.isGoal ? nil : c.to, due: r.item.isGoal ? c.to : c.to + (r.due ?? 0) - (r.start ?? 0)) }
+                    } else {
+                        Button("It's done") { note = ChangeNote(text: "\(quoted(r)) is done", changes: model.markDone(r.id)) }
+                        Button("New date") { sheet = .date(r) }
+                    }
+                }
+                .font(.subheadline.weight(.semibold)).buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary).padding(.leading, 30)
             }
         }
     }
 
+    private func words(for r: SeasonPlan.Row, _ s: SeasonPlan.Status, _ plan: SeasonPlan) -> (what: String, why: String) {
+        let goal = r.item.isGoal, due = r.due ?? plan.today
+        guard let c = s.clash, let dep = plan.rows[c.dep] else {
+            let n = plan.waiting(on: r.id), who = model.names(r)
+            return ("\(quoted(r)) was due \(short(due))",
+                    dots(["\(SeasonPlan.days(plan.today - due)) ago", who.isEmpty && !goal ? "no one on it yet" : who, n > 0 ? "\(count(n, "step")) waiting for it" : ""]))
+        }
+        let depDue = short(dep.due ?? c.to)
+        if goal {
+            let comp = model.events.filter { $0.isCompetition && !$0.isNotCompeting && (SeasonPlan.day($0.dayKey) ?? 0) >= due }.min { $0.dayKey < $1.dayKey }
+            var why = "It's due \(short(due)), but \(quoted(dep)) isn't due until \(depDue)."
+            if let comp, let day = SeasonPlan.day(comp.dayKey), c.to >= day { why += " That's after \(comp.title) starts." }
+            return ("\(quoted(r)) is due before its last step", why)
+        }
+        let verb = r.hasStart ? "starts" : "is due"
+        return ("\(quoted(r)) \(verb) too early", "It \(verb) \(short(r.start ?? due)), but it has to wait for \(quoted(dep)), due \(depDue).")
+    }
+
+    private func move(_ r: SeasonPlan.Row, start: Int?, due: Int) {
+        guard let (changes, later) = model.setDays(r.id, start: start, due: due) else { return }
+        let when = start == nil || start == due ? "due \(short(due))" : span(start ?? due, due)
+        note = ChangeNote(text: "\(quoted(r)) is now \(when)" + (later > 0 ? ", and \(count(later, "later step")) moved with it" : ""), changes: changes)
+    }
+
+    private func undoBar(_ n: ChangeNote) -> some View {
+        HStack(spacing: 12) {
+            Text(n.text).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+            Button("Undo") { model.apply(n.changes, undo: true); note = nil }.fontWeight(.semibold)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(Color.sheet, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+        .padding(.horizontal, 16).padding(.bottom, 8)
+    }
+
+    // MARK: Whose steps
+
+    private func showPicker(_ plan: SeasonPlan) -> some View {
+        let here = Set(plan.sections(ops: model.opsSubteams).flatMap { s in s.lines.map { $0.row.item.subteamId } + [s.goal?.item.subteamId ?? ""] })
+        let boards = model.boards.filter { here.contains($0.id) || $0.id == show }
+        let label = show == "all" ? "Everyone's steps" : show == "mine" ? "My steps" : model.subteam(show)?.name ?? ""
+        return Menu {
+            Picker("Whose steps", selection: $show) {
+                Text("Everyone's steps").tag("all")
+                Text("My steps").tag("mine")
+                ForEach(boards) { Text($0.name).tag($0.id) }
+            }
+        } label: {
+            HStack {
+                Text(label).font(.subheadline.weight(.semibold))
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.secondary)
+            }
+            .foregroundStyle(.primary).padding(.horizontal, 14).padding(.vertical, 13).contentShape(Rectangle()).glass(14)
+        }
+        .accessibilityLabel("Whose steps to show: \(label)")
+    }
+
+    // MARK: Nothing planned yet, and planning the whole season at once
+
     private var empty: some View {
         VStack(spacing: 12) {
-            Image(systemName: "flag.checkered").font(.largeTitle).foregroundStyle(Brand.violet)
-            Text("Nothing planned yet").font(.headline)
-            Text(model.canEdit ? "Start with something big the team has to reach, then add the steps to get there. Leads can also start from a ready-made kickoff plan on the website's Timeline."
-                               : "The season's goals show up here once someone adds them.")
+            Image(systemName: "flag").font(.largeTitle).foregroundStyle(.secondary)
+            Text("No plan for \(model.currentSeason.name) yet").font(.headline)
+            Text(model.canEdit ? "A plan is a few goals, each with the steps to get there. Add the first goal." : "The team's goals show up here once they're added.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if model.canEdit { Button("Add a goal") { sheet = .goal }.buttonStyle(.borderedProminent).padding(.top, 4) }
+            webPlan
         }
         .frame(maxWidth: .infinity).padding(28).glass(22)
+    }
+
+    /// The kickoff plan and pasting a whole plan are on the website, for leads and the Board.
+    @ViewBuilder private var webPlan: some View {
+        if !model.demo && (model.isLead || model.isBoardMember) {
+            VStack(spacing: 6) {
+                Text("The kickoff plan and Replace plan are at the bottom of the website's Timeline.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                NavigationLink(value: WebLink(title: "Timeline", path: "timeline")) { Text("Open the website's Timeline").fontWeight(.semibold) }
+            }
+            .font(.footnote).frame(maxWidth: .infinity).padding(.top, 4)
+        }
     }
 }
 
@@ -91,471 +212,331 @@ struct SeasonTimelineView: View {
 private func short(_ day: Int) -> String { Day.date(SeasonPlan.iso(day))?.formatted(.dateTime.month(.abbreviated).day()) ?? "" }
 private func span(_ a: Int, _ b: Int) -> String {
     if a == b { return short(b) }
-    let same = SeasonPlan.iso(a).prefix(7) == SeasonPlan.iso(b).prefix(7)
-    return "\(short(a)) – \(same ? String(Int(SeasonPlan.iso(b).suffix(2))!) : short(b))"
+    let to = SeasonPlan.iso(b)
+    return "\(short(a)) – \(SeasonPlan.iso(a).prefix(7) == to.prefix(7) ? String(Int(to.suffix(2)) ?? 0) : short(b))"
+}
+private func count(_ n: Int, _ one: String) -> String { "\(n) \(one)\(n == 1 ? "" : "s")" }
+private func dots(_ s: [String]) -> String { s.filter { !$0.isEmpty }.joined(separator: " · ") }
+private func quoted(_ r: SeasonPlan.Row) -> String { "“\(r.item.title)”" }
+
+private extension AppModel {
+    /// "Sam, You +1"
+    func names(_ r: SeasonPlan.Row) -> String {
+        let all = r.item.who.compactMap { $0 == uid ? "You" : person($0)?.firstName }
+        return all.prefix(2).joined(separator: ", ") + (all.count > 2 ? " +\(all.count - 2)" : "")
+    }
+    func subteamName(_ r: SeasonPlan.Row) -> String { r.item.subteamId == "goals" ? "" : subteam(r.item.subteamId)?.name ?? "" }
 }
 
-private extension SeasonPlan {
-    private func late(_ r: Row) -> String { "\(r.slip) day\(r.slip == 1 ? "" : "s") late" }
-    /// "5 days late, waiting on Choose the final concept", or nil when it's on time.
-    func trouble(_ r: Row) -> String? {
-        guard r.late else { return nil }
-        if r.heldBack, let by = rows[r.by] { return "\(late(r)), waiting on \(by.item.title)" }
-        return late(r)
+private extension SeasonPlan.Kind {
+    var color: Color {
+        switch self {
+        case .done: .green
+        case .late: .red
+        case .clash: Look.pair(0xB25000, 0xFF9F29) // dark enough to read on white
+        case .doing, .ready: .accentColor
+        case .next: .secondary
+        }
     }
 }
 
-private struct StateIcon: View {
-    let row: SeasonPlan.Row
-    let color: Color
+private struct KindIcon: View {
+    let kind: SeasonPlan.Kind
+    var goal = false
     var body: some View {
-        Image(systemName: row.item.done ? "checkmark.circle.fill" : row.late ? "exclamationmark.circle.fill" : row.item.isGoal ? "target" : "circle")
-            .foregroundStyle(row.item.done ? .green : row.late ? .red : color)
-            .accessibilityLabel(row.item.done ? "Done" : row.late ? "Late" : row.item.isGoal ? "Goal" : "Open")
+        Image(systemName: name).foregroundStyle(kind.color).frame(width: 20).accessibilityHidden(true)
+    }
+    private var name: String {
+        switch kind {
+        case .done: "checkmark.circle.fill"
+        case .late, .clash: "exclamationmark.circle.fill"
+        case .doing: goal ? "flag" : "circle.lefthalf.filled"
+        case .ready, .next: goal ? "flag" : "circle"
+        }
     }
 }
 
-// MARK: - Schedule
-
-/// One chart that scrolls sideways. Each row's title stays put above its bar, so it can always be read.
-private struct ScheduleChart: View {
+/// Opens a goal or step's own card.
+private struct TaskLink<Label: View>: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var still
-    let plan: SeasonPlan
-    @Binding var sheet: SeasonTimelineView.Sheet?
-    @AppStorage("timelineFolded") private var foldedIds = ""
-    @AppStorage("timelineZoom") private var zoom = "season"
-    @State private var viewW = 360.0
-    @ScaledMetric(relativeTo: .subheadline) private var rowH = 66.0
-    private let headH = 46.0
-
-    private enum Item: Identifiable {
-        case line(SeasonPlan.Line), rest(Int)
-        var id: String { switch self { case .line(let l): l.id; case .rest: "rest" } }
-    }
-
+    let id: String
+    @ViewBuilder let label: Label
     var body: some View {
-        let folded = Set(foldedIds.split(separator: " ").map(String.init))
-        let out = plan.outline(ops: model.opsSubteams, folded: folded)
-        let items: [Item] = out.goals.map(Item.line) + (out.rest.isEmpty ? [] : (out.goals.isEmpty ? [] : [.rest(out.rest.count)]) + out.rest.map(Item.line))
-        let shown = (out.goals + out.rest).compactMap { plan.rows[$0.id] }
-        let comps = model.events.filter { $0.isCompetition && !$0.isNotCompeting }.compactMap { c in SeasonPlan.day(c.dayKey).map { (day: $0, title: c.title) } }
-        let nextComp = comps.map(\.day).filter { $0 >= plan.today }.min()
-        let first = min(shown.map { $0.start! }.min() ?? plan.today, plan.today) - 7
-        let lo = first - weekday(first)
-        let hi = max(shown.map { max($0.due!, $0.finish) }.max() ?? 0, nextComp ?? 0, plan.today + 21) + 10
-        let fit = viewW / Double(hi - lo) // the whole season, edge to edge
-        let scale = zoom == "days" ? 26 : zoom == "weeks" ? max(11, fit) : fit
-        let width = Double(hi - lo) * scale, height = headH + Double(items.count) * rowH
-
-        VStack(alignment: .leading, spacing: 10) {
-            ScrollViewReader { scroll in
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Picker("Zoom", selection: $zoom) { Text("Season").tag("season"); Text("Weeks").tag("weeks"); Text("Days").tag("days") }.pickerStyle(.segmented)
-                        Button("Today") { withAnimation(still ? nil : .smooth) { scroll.scrollTo("today", anchor: UnitPoint(x: 0.25, y: 0)) } }
-                            .buttonStyle(.bordered).buttonBorderShape(.capsule)
-                    }
-                    ZStack(alignment: .topLeading) {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            ZStack(alignment: .topLeading) {
-                                grid(lo: lo, hi: hi, scale: scale, comps: comps, rows: items.count)
-                                Color.clear.frame(width: 1, height: 1).id("today").padding(.leading, Double(plan.today - lo) * scale)
-                                ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                                    if case .line(let l) = item, let r = plan.rows[l.id] {
-                                        bar(r, lo: lo, scale: scale).frame(width: width, height: rowH, alignment: .topLeading)
-                                            .contentShape(Rectangle())
-                                            .onTapGesture { sheet = .task(l.id) }
-                                            .offset(y: headH + Double(i) * rowH)
-                                            .accessibilityHidden(true)
-                                    }
-                                }
-                            }
-                            .frame(width: width, height: height, alignment: .topLeading)
-                        }
-                        VStack(spacing: 0) {
-                            ForEach(items) { item in
-                                Group {
-                                    switch item {
-                                    case .line(let l): if let r = plan.rows[l.id] { label(l, r, folded) }
-                                    case .rest(let n):
-                                        Text("Not part of a goal · \(n)").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                                            .padding(.leading, 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).allowsHitTesting(false)
-                                    }
-                                }
-                                .frame(height: rowH, alignment: .top)
-                            }
-                        }
-                        .padding(.top, headH)
-                    }
-                    .frame(height: height)
-                    .onGeometryChange(for: Double.self) { $0.size.width } action: { viewW = $0 }
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .glass(20)
-                }
-                .onAppear { scroll.scrollTo("today", anchor: UnitPoint(x: 0.25, y: 0)) }
-                .onChange(of: zoom) { scroll.scrollTo("today", anchor: UnitPoint(x: 0.25, y: 0)) }
-            }
-            Text("Tap a row to change its dates or what it waits on. Red is how far it slips.").font(.footnote).foregroundStyle(.secondary)
-        }
-    }
-
-    private func weekday(_ day: Int) -> Int { ((day + 3) % 7 + 7) % 7 } // Monday is 0
-
-    /// The dates at the top, and lines down the bars only: nothing runs through the words.
-    private func grid(lo: Int, hi: Int, scale: Double, comps: [(day: Int, title: String)], rows: Int) -> some View {
-        Canvas { ctx, size in
-            func line(_ day: Int, _ color: Color, _ w: Double, from: Double) {
-                let x = Double(day - lo) * scale
-                var p = Path(CGRect(x: x - w / 2, y: from, width: w, height: headH - from))
-                for r in 0..<rows { p.addRect(CGRect(x: x - w / 2, y: headH + Double(r + 1) * rowH - 26, width: w, height: 24)) }
-                ctx.fill(p, with: .color(color))
-            }
-            var lastTick = -100.0, lastMonth = -200.0
-            for d in lo..<hi {
-                let x = Double(d - lo) * scale, iso = SeasonPlan.iso(d)
-                if weekday(d) == 0 {
-                    line(d, .secondary.opacity(0.16), 1, from: headH - 6)
-                    if x - lastTick >= 46, x > 10, x < size.width - 10, abs(x - Double(plan.today - lo) * scale) > 34 { // not under the word Today
-                        ctx.draw(Text(iso.suffix(2).replacingOccurrences(of: "^0", with: "", options: .regularExpression)).font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: x, y: 32))
-                        lastTick = x
-                    }
-                }
-                if d == lo || iso.hasSuffix("-01"), let date = Day.date(iso) {
-                    if x - lastMonth > 82, x < size.width - 70 {
-                        ctx.draw(Text(date.formatted(.dateTime.month(.wide))).font(.caption.weight(.bold)), at: CGPoint(x: x + 6, y: 13), anchor: .leading)
-                        lastMonth = x
-                    }
-                }
-            }
-            for c in comps where c.day >= lo && c.day < hi {
-                line(c.day, Brand.amber.opacity(0.55), 1.5, from: headH - 4)
-                ctx.draw(Text(Image(systemName: "trophy.fill")).font(.caption2).foregroundStyle(Brand.amber), at: CGPoint(x: Double(c.day - lo) * scale, y: headH - 14))
-            }
-            line(plan.today, .red.opacity(0.55), 1.5, from: headH - 4)
-            ctx.draw(Text("Today").font(.caption2.weight(.bold)).foregroundStyle(.red), at: CGPoint(x: Double(plan.today - lo) * scale, y: headH - 14))
-        }
-        .accessibilityHidden(true)
-    }
-
-    /// The bar under the title: what's planned, and in red how far it's really pushed.
-    private func bar(_ r: SeasonPlan.Row, lo: Int, scale: Double) -> some View {
-        let color = r.item.isGoal ? Brand.blue : model.subteam(r.item.subteamId)?.color ?? Brand.blue
-        let x = Double(r.start! - lo) * scale, w = max(10, Double(r.due! - r.start! + 1) * scale)
-        let y = rowH - 20
-        let kids = r.item.childIds.compactMap { plan.rows[$0] }
-        let part = r.item.done ? 1 : kids.isEmpty ? 0 : Double(kids.filter(\.item.done).count) / Double(kids.count)
-        return ZStack(alignment: .topLeading) {
-            if r.late, r.finish > r.due! {
-                Capsule().fill(.red.opacity(0.28)).overlay(Capsule().strokeBorder(.red.opacity(0.7), lineWidth: 1))
-                    .frame(width: Double(r.finish - r.start! + 1) * scale, height: r.item.isGoal ? 6 : 12).offset(x: x, y: y + (r.item.isGoal ? 3 : 0))
-            }
-            if r.item.isGoal {
-                Capsule().fill(color.opacity(0.3)).frame(width: w, height: 6).offset(x: x, y: y + 3)
-                Capsule().fill(color).frame(width: w * part, height: 6).offset(x: x, y: y + 3)
-                RoundedRectangle(cornerRadius: 3).fill(r.item.done ? .green : r.late ? .red : color).frame(width: 13, height: 13).rotationEffect(.degrees(45)).offset(x: x + w - 7, y: y - 0.5)
-            } else {
-                Capsule().fill(color.opacity(r.item.done ? 0.3 : started(r) ? 1 : 0.55)).frame(width: w, height: 12).offset(x: x, y: y)
-            }
-        }
-    }
-
-    private func started(_ r: SeasonPlan.Row) -> Bool { (model.task(r.item.id)?.columnId ?? "todo") != "todo" }
-
-    private func label(_ l: SeasonPlan.Line, _ r: SeasonPlan.Row, _ folded: Set<String>) -> some View {
-        let color = r.item.isGoal ? Brand.blue : model.subteam(r.item.subteamId)?.color ?? Brand.blue
-        let kids = r.item.childIds.compactMap { plan.rows[$0] }
-        let when = r.item.isGoal ? "Due \(short(r.due!))" + (kids.isEmpty ? "" : " · \(kids.filter(\.item.done).count) of \(kids.count) done")
-                                 : [span(r.start!, r.due!), model.subteam(r.item.subteamId)?.name ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
-        return HStack(alignment: .top, spacing: 8) {
-            if l.kids > 0 {
-                Button {
-                    var f = folded
-                    if f.remove(l.id) == nil { f.insert(l.id) }
-                    withAnimation(still ? nil : .smooth) { foldedIds = f.sorted().joined(separator: " ") }
-                } label: {
-                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).rotationEffect(.degrees(l.folded ? 0 : 90)).foregroundStyle(.secondary)
-                        .frame(width: 34, height: 38).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).padding(.trailing, -8).padding(.vertical, -8)
-                .accessibilityLabel(l.folded ? "Show steps" : "Hide steps")
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 6) {
-                    StateIcon(row: r, color: color).font(.footnote)
-                    Text(r.item.title).font(r.item.isGoal ? .subheadline.weight(.bold) : .subheadline.weight(.medium))
-                        .strikethrough(r.item.done)
-                        .foregroundStyle(r.item.done ? .secondary : .primary).lineLimit(1).minimumScaleFactor(0.75)
-                }
-                Text(plan.trouble(r) ?? when).font(.caption).foregroundStyle(r.late ? .red : .secondary).lineLimit(1)
-            }
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { sheet = .task(l.id) }
-            Spacer(minLength: 0)
-            if r.item.isGoal, model.canEdit {
-                Button { sheet = .step(l.id) } label: {
-                    Image(systemName: "plus").font(.footnote.weight(.bold)).frame(width: 30, height: 30).background(Color.secondary.opacity(0.16), in: Circle())
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).padding(-7).accessibilityLabel("Add a step to \(r.item.title)")
-            }
-        }
-        .padding(.top, 8).padding(.leading, l.kids > 0 ? 4 : 14 + Double(l.depth) * 16).padding(.trailing, 14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(alignment: .top) { Rectangle().fill(.secondary.opacity(l.depth == 0 ? 0.22 : 0.1)).frame(height: 1).allowsHitTesting(false) }
+        if let t = model.task(id) { NavigationLink(value: t) { label.contentShape(Rectangle()) }.buttonStyle(.plain) } else { label }
     }
 }
 
-// MARK: - Pinboard
+// MARK: - The top: what's on now, what's next, and the next competition
 
-private let noteTints: [Color] = [Brand.amber, Brand.blue, Brand.violet, .green, .pink]
-
-private struct Pinboard: View {
+private struct PlanSummary: View {
     @Environment(AppModel.self) private var model
-    let plan: SeasonPlan
+    let plan: SeasonPlan, sections: [SeasonPlan.Section]
     @Binding var sheet: SeasonTimelineView.Sheet?
 
-    /// Team goals, plus subteam priorities that aren't part of one, in date order. Done ones stay up for two weeks.
-    private var goals: [SeasonPlan.Row] {
-        let all = plan.order.compactMap { plan.rows[$0] }.filter(\.item.isGoal)
-        let inTeamGoal = Set(all.filter { $0.item.subteamId == "goals" }.flatMap(\.item.childIds))
-        let fortnight = Date().addingTimeInterval(-14 * 86400).timeIntervalSince1970 * 1000
-        return all.filter { ($0.item.subteamId == "goals" || !inTeamGoal.contains($0.item.id)) && (!$0.item.done || (model.task($0.item.id)?.updatedAt ?? 0) > fortnight) }
-            .sorted { ($0.due ?? .max, $0.item.id) < ($1.due ?? .max, $1.item.id) }
-    }
-
-    enum Entry { case goal(SeasonPlan.Row, Int), comp(CalEvent) }
-
-    /// Competitions sit in the line where they fall.
-    private var entries: [Entry] {
-        let comps = model.upcoming.filter { $0.isCompetition && !$0.isNotCompeting }
-        var out: [Entry] = [], ci = 0
-        for (n, g) in goals.enumerated() {
-            while ci < comps.count, let due = g.due, comps[ci].dayKey <= SeasonPlan.iso(due) { out.append(.comp(comps[ci])); ci += 1 }
-            out.append(.goal(g, n))
-        }
-        if ci < comps.count, goals.last?.due != nil { out.append(.comp(comps[ci])) }
-        return out
-    }
-
     var body: some View {
-        VStack(spacing: 18) {
-            if goals.isEmpty { Text("No goals yet. Add one to pin it up here.").font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(28).glass(22) }
-            ForEach(Array(entries.enumerated()), id: \.offset) { i, e in
-                switch e {
-                case .goal(let g, let n): note(g, n, left: i % 2 == 0)
-                case .comp(let c): compBand(c)
+        let steps = sections.flatMap(\.lines).map(\.row).filter { !$0.item.isGoal }
+        let open = steps.filter { !$0.item.done && !$0.undated }
+        let going = open.filter { [.doing, .ready].contains(plan.status($0).kind) }
+        let coming = open.filter { [.next, .clash].contains(plan.status($0).kind) && ($0.start ?? 0) > plan.today }
+        let now = going.min { ($0.due ?? 0) < ($1.due ?? 0) }, more = going.count - 1
+        let next = coming.min { ($0.start ?? 0) < ($1.start ?? 0) }
+        let done = "\(steps.filter(\.item.done).count) of \(count(steps.count, "step")) done"
+        VStack(spacing: 0) {
+            if let now {
+                TaskLink(id: now.id) { line("Now", .accentColor, now.item.title, "due \(short(now.due ?? 0)) · \(who(now))", more > 0 ? "and \(more) more" : "") }
+            } else { line("Now", .accentColor, "", "Nothing has to be going right now.") }
+            Divider()
+            if let next {
+                TaskLink(id: next.id) { line("Next", .secondary, next.item.title, "\(next.hasStart ? "starts" : "due") \(short(next.start ?? 0)) · \(who(next))") }
+            } else { line("Next", .secondary, "", "Nothing else is planned.") }
+            Divider()
+            if let c = model.nextCompetition {
+                let n = (SeasonPlan.day(c.dayKey) ?? plan.today) - plan.today
+                Button { sheet = .meeting(c) } label: {
+                    line("Competition", .secondary, n <= 0 ? "Happening now" : SeasonPlan.days(n), "\(c.title) · \(short(plan.today + n))", done).contentShape(Rectangle())
                 }
-            }
+                .buttonStyle(.plain)
+            } else { line("So far", .secondary, done, "No competition on the calendar yet") }
         }
+        .glass(18)
     }
 
-    private func note(_ g: SeasonPlan.Row, _ n: Int, left: Bool) -> some View {
-        let team = g.item.subteamId == "goals"
-        let tint = team ? noteTints[n % noteTints.count] : model.subteam(g.item.subteamId)?.color ?? Brand.blue
-        let parts = g.item.childIds.compactMap { plan.rows[$0] }.sorted { ($0.start ?? .max, $0.due ?? .max, $0.item.id) < ($1.start ?? .max, $1.due ?? .max, $1.item.id) }
-        let done = parts.filter(\.item.done).count
-        return VStack(alignment: .leading, spacing: 10) {
-            Button { sheet = .task(g.item.id) } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(String(format: "%02d", n + 1)).font(.system(size: 30, weight: .heavy, design: .rounded)).foregroundStyle(tint.opacity(0.9))
-                        Spacer()
-                        Image(systemName: "pin.fill").foregroundStyle(.red).rotationEffect(.degrees(30)).font(.title3)
-                    }
-                    Text(g.item.title).font(.title3.weight(.bold)).multilineTextAlignment(.leading).strikethrough(g.item.done)
-                    Text((team ? "Team goal" : "\(model.subteam(g.item.subteamId)?.name ?? "Subteam") priority") + " · " + (g.item.done ? "done" : g.due.map { "due \(short($0))" } ?? "no date yet"))
-                        .font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                    if let t = plan.trouble(g) { Text(t).font(.caption.weight(.semibold)).foregroundStyle(.red).multilineTextAlignment(.leading) }
-                    if !parts.isEmpty {
-                        HStack(spacing: 8) {
-                            ProgressView(value: Double(done), total: Double(parts.count)).tint(tint)
-                            Text("\(done) of \(parts.count)").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LinearGradient(colors: [tint.opacity(0.34), tint.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                            in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .background(Color.row, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(tint.opacity(0.35), lineWidth: 1))
-                .shadow(color: .black.opacity(0.25), radius: 10, y: 6)
-                .rotationEffect(.degrees(left ? -1.2 : 1.2))
-            }
-            .buttonStyle(PressableStyle())
-            .foregroundStyle(.primary)
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(parts, id: \.item.id) { p in
-                    Button { sheet = .task(p.item.id) } label: { PlanRow(plan: plan, row: p) }.buttonStyle(.plain)
-                }
-                if model.canEdit, !g.item.done {
-                    Button("Add a step", systemImage: "plus") { sheet = .step(g.item.id) }.font(.subheadline.weight(.medium)).padding(.vertical, 8)
-                }
-            }
-            .padding(.leading, 14)
-        }
-    }
+    private func who(_ r: SeasonPlan.Row) -> String { let w = model.names(r); return w.isEmpty ? "no one on it yet" : w }
 
-    private func compBand(_ c: CalEvent) -> some View {
-        let days = max(0, Day.until(c.dayKey) ?? 0)
-        return HStack(spacing: 10) {
-            Image(systemName: "trophy.fill")
-            VStack(alignment: .leading, spacing: 1) {
-                Text(c.title).font(.subheadline.weight(.bold))
-                Text("\(c.startDate.formatted(.dateTime.weekday(.abbreviated).month().day())) · in \(days) days").font(.caption)
-            }
-            Spacer()
-        }
-        .foregroundStyle(.white)
-        .padding(12)
-        .background(Brand.wash(Brand.red), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-}
-
-/// A task in a list: its state, name, subteam, who's on it and when it's due.
-private struct PlanRow: View {
-    @Environment(AppModel.self) private var model
-    let plan: SeasonPlan
-    let row: SeasonPlan.Row
-    var body: some View {
-        let who = (model.task(row.item.id)?.assigneeUids ?? []).compactMap { model.person($0)?.firstName }.prefix(2).joined(separator: ", ")
-        let when = row.item.done ? "done" : row.undated ? "no date yet" : span(row.start!, row.due!)
-        HStack(alignment: .top, spacing: 10) {
-            StateIcon(row: row, color: model.subteam(row.item.subteamId)?.color ?? .secondary)
+    private func line(_ label: String, _ color: Color, _ title: String, _ sub: String, _ more: String = "") -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(label).font(.footnote.weight(.semibold)).foregroundStyle(color).frame(width: 88, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.item.title).font(.subheadline.weight(.medium)).strikethrough(row.item.done).foregroundStyle(row.item.done ? .secondary : .primary)
-                Text(plan.trouble(row) ?? [model.subteam(row.item.subteamId)?.name ?? "", who, when].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(row.late ? .red : .secondary)
+                if !title.isEmpty { Text(title).font(.subheadline.weight(.semibold)) }
+                Text(sub).font(.footnote).foregroundStyle(.secondary)
+                if !more.isEmpty { Text(more).font(.footnote).foregroundStyle(.secondary) }
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 6).contentShape(Rectangle())
+        .padding(.horizontal, 14).padding(.vertical, 11)
     }
 }
 
-// MARK: - One task on the plan
+// MARK: - The plan: a line down the page, from what's overdue to the last goal
 
-/// What a tap on the chart opens: its dates, what it waits on and what waits for it.
-private struct PlanDetail: View {
+private struct PlanList: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let taskId: String
-    @State private var start = Date()
-    @State private var due = Date()
-    @State private var picking = false
-    @State private var adding = false
-    @State private var note: Note?
+    let plan: SeasonPlan, sections: [SeasonPlan.Section]
+    @Binding var sheet: SeasonTimelineView.Sheet?
+    /// Folded: finished goals and undated tasks start that way. What each person flips is remembered.
+    @AppStorage("timelineFlipped") private var flipped = ""
 
-    struct Note { let text: String, changes: [AppModel.TaskChange]; var held = 0 }
+    private enum Stop: Identifiable {
+        case today, goal(SeasonPlan.Section, SeasonPlan.Row), comp(CalEvent, Int)
+        var id: String {
+            switch self {
+            case .today: "today"
+            case .goal(let s, _): "goal-\(s.id)"
+            case .comp(let c, _): "comp-\(c.id)"
+            }
+        }
+    }
+
+    private var stops: [Stop] {
+        var out: [Stop] = [], todayUp = false
+        var comps = model.upcoming.filter { $0.isCompetition && !$0.isNotCompeting }.compactMap { c in SeasonPlan.day(c.dayKey).map { (c, $0) } }
+        func upTo(_ due: Int) {
+            if !todayUp && due >= plan.today { todayUp = true; out.append(.today) }
+            while let c = comps.first, c.1 <= due { out.append(.comp(c.0, c.1)); comps.removeFirst() }
+        }
+        for s in sections { if let g = s.goal, let due = g.due { upTo(due); out.append(.goal(s, g)) } }
+        upTo(out.contains { if case .goal = $0 { true } else { false } } ? .max : plan.today)
+        return out
+    }
 
     var body: some View {
-        let plan = model.seasonPlan
-        NavigationStack {
-            Group {
-                if let r = plan.rows[taskId] { form(plan, r) } else { ContentUnavailableView("This task is gone", systemImage: "trash") }
+        let line = stops
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(spacing: 0) {
+                ForEach(line) { s in stop(s, first: s.id == line.first?.id, last: s.id == line.last?.id) }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
-        }
-        .presentationDetents([.large]).presentationDragIndicator(.visible)
-        .onAppear { reset() }
-    }
-
-    private func form(_ plan: SeasonPlan, _ r: SeasonPlan.Row) -> some View {
-        let goal = r.item.isGoal
-        let links = (goal ? r.item.childIds : r.item.blockedBy).compactMap { plan.rows[$0] }
-            .sorted { ($0.start ?? .max, $0.due ?? .max, $0.item.id) < ($1.start ?? .max, $1.due ?? .max, $1.item.id) }
-        let after = r.dependents.compactMap { plan.rows[$0] }
-        return List {
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(r.item.title).font(.title3.weight(.bold))
-                    Text(goal ? (r.item.subteamId == "goals" ? "Team goal" : "\(model.subteam(r.item.subteamId)?.name ?? "Subteam") priority") : model.subteam(r.item.subteamId)?.name ?? "")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    if let t = plan.trouble(r) { Label(t, systemImage: "exclamationmark.circle.fill").font(.subheadline.weight(.semibold)).foregroundStyle(.red) }
-                }
-                if let t = model.task(taskId) { NavigationLink("Open the full task", value: t) }
-            }
-            .listRowBackground(Color.row)
-            Section {
-                if model.canEdit {
-                    if !goal { DatePicker("Starts", selection: $start, displayedComponents: .date) }
-                    DatePicker("Due", selection: $due, in: (goal ? .distantPast : start)..., displayedComponents: .date)
-                    if changed(r) { Button("Save dates") { save(goal) }.fontWeight(.semibold) }
-                } else {
-                    if !goal, let s = r.start { LabeledContent("Starts", value: short(s)) }
-                    LabeledContent("Due", value: r.due.map(short) ?? "No date yet")
-                }
-                if let o = r.orig, o != r.due { LabeledContent("First deadline", value: short(o)) }
-                if let note { noteRow(note) }
-            }
-            .listRowBackground(Color.row)
-            Section(goal ? "Its steps" : "Waits on") {
-                ForEach(links, id: \.item.id) { l in link(plan, l) }
-                if links.isEmpty { Text(goal ? "No steps yet" : "Nothing. It can start any time.").foregroundStyle(.secondary) }
-                if model.canEdit {
-                    if goal { Button("Add a step", systemImage: "plus") { adding = true } }
-                    Button(goal ? "Choose from existing tasks" : "Change what it waits on") { picking = true }
-                }
-            }
-            .listRowBackground(Color.row)
-            if !after.isEmpty {
-                Section("Needed by") { ForEach(after, id: \.item.id) { l in link(plan, l) } }.listRowBackground(Color.row)
-            }
-        }
-        .scrollContentBackground(.hidden).appBackground(Brand.violet)
-        .sheet(isPresented: $adding) { StepForm(goalId: taskId) }
-        .sheet(isPresented: $picking) {
-            TaskPicker(title: goal ? "Its steps" : "Waits on", selected: goal ? r.item.childIds : r.item.blockedBy, exclude: taskId) { ids in
-                if let c = model.setLinks(taskId, goal ? "childIds" : "blockedBy", ids) { note = Note(text: "Saved", changes: c) }
-                else { note = Note(text: "Not saved: one of those already waits on this one, so it would go in a circle.", changes: []) }
-            }
+            ForEach(sections.filter { $0.goal?.due == nil }) { s in card(s) }
         }
     }
 
-    @ViewBuilder private func link(_ plan: SeasonPlan, _ l: SeasonPlan.Row) -> some View {
-        if let t = model.task(l.item.id) { NavigationLink(value: t) { PlanRow(plan: plan, row: l) } }
-    }
-
-    private func noteRow(_ n: Note) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(n.held == 0 ? n.text : "\(n.text). \(n.held) later one\(n.held == 1 ? "" : "s") can't start on time.").font(.subheadline)
-            if !n.changes.isEmpty {
-                HStack {
-                    if n.held > 0 {
-                        Button(n.held == 1 ? "Move it too" : "Move them too") {
-                            let moves = model.moveHeld(behind: taskId, after: n.changes)
-                            note = Note(text: "Moved \(moves.count) later one\(moves.count == 1 ? "" : "s")", changes: moves + n.changes)
-                        }
-                        .buttonStyle(.borderedProminent)
+    @ViewBuilder private func stop(_ s: Stop, first: Bool, last: Bool) -> some View {
+        switch s {
+        case .today:
+            StopRow(first: first, last: last, dot: .accentColor, filled: true, day: "Today", away: short(plan.today), dayColor: .accentColor) { EmptyView() }
+        case .comp(let c, let day):
+            StopRow(first: first, last: last, dot: .primary, filled: true, day: short(day), away: day <= plan.today ? "now" : SeasonPlan.away(day - plan.today)) {
+                Button { sheet = .meeting(c) } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "trophy").foregroundStyle(.secondary)
+                        Text(c.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
                     }
-                    Button("Undo") { model.apply(n.changes, undo: true); note = nil; reset() }.buttonStyle(.bordered)
+                    .padding(.horizontal, 14).padding(.vertical, 13).contentShape(Rectangle()).glass(16)
+                }
+                .buttonStyle(.plain)
+            }
+        case .goal(let sec, let g):
+            let kind = plan.status(g).kind, n = (g.due ?? plan.today) - plan.today
+            StopRow(first: first, last: last, dot: kind.color, filled: kind != .next, day: short(plan.today + n),
+                    away: g.item.done ? "done" : n < 0 ? "\(SeasonPlan.days(-n)) overdue" : SeasonPlan.away(n)) { card(sec) }
+        }
+    }
+
+    private func card(_ s: SeasonPlan.Section) -> some View {
+        let flips = Set(flipped.split(separator: ",").map(String.init))
+        let folded = (s.id == "undated" || s.goal?.item.done == true) != flips.contains(s.id)
+        return SectionCard(plan: plan, section: s, folded: folded, sheet: $sheet) { flipped = flips.symmetricDifference([s.id]).sorted().joined(separator: ",") }
+    }
+}
+
+/// One date on the line: its dot, the day, and what's due then.
+private struct StopRow<Content: View>: View {
+    let first: Bool, last: Bool, dot: Color, filled: Bool, day: String, away: String
+    var dayColor: Color = .primary
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(day).font(.subheadline.weight(.semibold)).foregroundStyle(dayColor)
+                Text(away).font(.footnote).foregroundStyle(.secondary)
+            }
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 24).padding(.bottom, last ? 0 : 18)
+        .background(alignment: .topLeading) {
+            VStack(spacing: 3) {
+                Rectangle().fill(first ? .clear : Color.secondary.opacity(0.35)).frame(width: 2, height: 2)
+                Circle().fill(filled ? dot : .clear).overlay(Circle().strokeBorder(dot, lineWidth: 2)).frame(width: 12, height: 12)
+                Rectangle().fill(last ? .clear : Color.secondary.opacity(0.35)).frame(width: 2).frame(maxHeight: .infinity)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+/// A goal with its steps, or the tasks that aren't part of one.
+private struct SectionCard: View {
+    @Environment(AppModel.self) private var model
+    let plan: SeasonPlan, section: SeasonPlan.Section, folded: Bool
+    @Binding var sheet: SeasonTimelineView.Sheet?
+    let onFold: () -> Void
+
+    var body: some View {
+        let steps = section.goal.map { plan.steps(of: $0.id) } ?? []
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                if let g = section.goal { TaskLink(id: g.id) { title(steps) } } else { Button(action: onFold) { title(steps).contentShape(Rectangle()) }.buttonStyle(.plain) }
+                if !section.lines.isEmpty {
+                    Button(action: onFold) {
+                        Image(systemName: folded ? "chevron.right" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).frame(width: 48, height: 48).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("\(folded ? "Show" : "Hide") the steps of \(section.title)")
+                }
+            }
+            if !steps.isEmpty { // a piece for each step, colored by how it's doing
+                HStack(spacing: 3) {
+                    ForEach(steps) { s in
+                        let k = plan.status(s).kind
+                        Capsule().fill(k == .next ? Color.secondary.opacity(0.3) : k.color)
+                    }
+                }
+                .frame(height: 5).padding(.horizontal, 14).padding(.bottom, 10).accessibilityHidden(true)
+            }
+            if let g = section.goal, plan.status(g).kind == .clash {
+                Text(plan.status(g).text).font(.caption.weight(.semibold)).foregroundStyle(SeasonPlan.Kind.clash.color).padding(.horizontal, 14).padding(.bottom, 8)
+            }
+            if !folded {
+                ForEach(section.lines) { StepRow(plan: plan, row: $0.row, depth: $0.depth) }
+                if let g = section.goal, !g.item.done, model.canEdit {
+                    Button { sheet = .step(g.id) } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "plus").frame(width: 20)
+                            Text(section.lines.isEmpty ? "Add its first step" : "Add a step")
+                            Spacer(minLength: 0)
+                        }
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
-        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading).glass(18)
     }
 
-    private func reset() {
-        guard let r = model.seasonPlan.rows[taskId] else { return }
-        let today = SeasonPlan.day(Day.iso())!
-        due = Day.date(SeasonPlan.iso(r.due ?? today + 7)) ?? Date()
-        start = Day.date(SeasonPlan.iso(r.start ?? today)) ?? Date()
+    private func title(_ steps: [SeasonPlan.Row]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(section.title).font(.headline).foregroundStyle(section.goal?.item.done == true ? .secondary : .primary)
+            Text(meta(steps)).font(.footnote).foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 14).padding(.top, 12).padding(.bottom, 10).padding(.trailing, 4)
     }
 
-    private func changed(_ r: SeasonPlan.Row) -> Bool {
-        SeasonPlan.day(Day.iso(due)) != r.due || (!r.item.isGoal && SeasonPlan.day(Day.iso(start)) != r.start)
+    private func meta(_ steps: [SeasonPlan.Row]) -> String {
+        guard let g = section.goal else { return section.id == "undated" ? "Give these a due date to put them on the timeline" : count(section.lines.count, "task") }
+        let sub = model.subteamName(g)
+        let toFix = folded ? section.lines.filter { [.late, .clash].contains(plan.status($0.row).kind) }.count : 0
+        return dots([sub.isEmpty ? "" : "\(sub) priority", steps.isEmpty ? "No steps yet" : "\(steps.filter(\.item.done).count) of \(count(steps.count, "step")) done", toFix > 0 ? "\(toFix) to fix" : ""])
+    }
+}
+
+private struct StepRow: View {
+    @Environment(AppModel.self) private var model
+    let plan: SeasonPlan, row: SeasonPlan.Row, depth: Int
+
+    var body: some View {
+        let s = plan.status(row)
+        TaskLink(id: row.id) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                KindIcon(kind: s.kind, goal: row.item.isGoal)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.item.title).font(.subheadline.weight(.semibold)).foregroundStyle(row.item.done ? .secondary : .primary)
+                    if !info.isEmpty { Text(info).font(.footnote).foregroundStyle(.secondary) }
+                    if let id = s.waitsFor, let dep = plan.rows[id] { Text("Waiting for \(quoted(dep))").font(.footnote).foregroundStyle(.secondary) }
+                }
+                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 2) {
+                    if let due = row.due { Text(row.item.isGoal || !row.hasStart ? short(due) : span(row.start ?? due, due)).font(.footnote) }
+                    if !s.text.isEmpty { Text(s.text).font(.caption.weight(.semibold)).foregroundStyle(s.kind == .done ? .secondary : s.kind.color) }
+                }
+                .fixedSize()
+            }
+            .padding(.leading, 14 + CGFloat(depth) * 22).padding(.trailing, 14).padding(.vertical, 8).frame(minHeight: 48)
+        }
     }
 
-    private func save(_ goal: Bool) {
-        let s = SeasonPlan.day(Day.iso(start))!, d = SeasonPlan.day(Day.iso(due))!
-        guard let out = model.setDays(taskId, start: goal ? nil : min(s, d), due: d) else { return }
-        note = Note(text: goal || s == d ? "Now due \(short(d))" : "Now \(span(s, d))", changes: out.changes, held: out.held)
+    private var info: String {
+        let sub = model.subteamName(row), who = model.names(row)
+        if row.item.isGoal {
+            let inner = plan.steps(of: row.id)
+            return dots([sub.isEmpty ? "Goal" : "\(sub) priority", inner.isEmpty ? "" : "\(inner.filter(\.item.done).count) of \(inner.count) done"])
+        }
+        return dots([who.isEmpty && !row.item.done ? "No one yet" : who, sub])
+    }
+}
+
+// MARK: - A new date for something overdue
+
+private struct NewDateForm: View {
+    @Environment(\.dismiss) private var dismiss
+    let row: SeasonPlan.Row, today: Int, onPick: (Int) -> Void
+    @State private var due = Date().addingTimeInterval(3 * 86400)
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    DatePicker("New due date", selection: $due, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date).datePickerStyle(.graphical)
+                } header: { Text("When will \(quoted(row)) be done?").textCase(nil) }
+            }
+            .planForm("New date", saving: false, ready: true, action: "Save") {
+                if let d = SeasonPlan.day(Day.iso(due)) { onPick(max(d, today)) }
+                dismiss()
+            }
+        }
     }
 }
 
@@ -612,7 +593,7 @@ private struct StepForm: View {
 
     var body: some View {
         let plan = model.seasonPlan
-        let steps = plan.steps(of: goalId).compactMap { plan.rows[$0] }.filter { !$0.item.done }
+        let steps = plan.steps(of: goalId).filter { !$0.item.done }
         NavigationStack {
             Form {
                 Section { TextField("What has to get done", text: $title, axis: .vertical).font(.title3).focused($focused) }
@@ -623,7 +604,7 @@ private struct StepForm: View {
                     DatePicker("Due", selection: $due, in: start..., displayedComponents: .date)
                     Picker("Can't start until", selection: $waits) {
                         Text("Any time").tag("")
-                        ForEach(steps, id: \.item.id) { Text("\($0.item.title) is done").tag($0.item.id) }
+                        ForEach(steps) { Text("\($0.item.title) is done").tag($0.item.id) }
                     }
                     Button { pickingPeople = true } label: {
                         LabeledContent("Who", value: who.isEmpty ? "Decide later" : who.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(.primary)
@@ -647,7 +628,7 @@ private struct StepForm: View {
 
     private func fill(_ plan: SeasonPlan) {
         guard let g = plan.rows[goalId] else { return }
-        let last = plan.steps(of: goalId).compactMap { plan.rows[$0] }.filter { $0.due != nil && !$0.item.isGoal }.max { ($0.due!, $0.item.id) < ($1.due!, $1.item.id) }
+        let last = plan.steps(of: goalId).filter { $0.due != nil }.max { ($0.due!, $0.item.id) < ($1.due!, $1.item.id) }
         var s = max(plan.today, last.map { $0.due! + 1 } ?? plan.today), d = s + 6
         if let gd = g.due, gd >= plan.today { d = min(d, gd); s = min(s, d) }
         if let last, !last.item.done, last.due! < s { waits = last.item.id }
@@ -659,19 +640,21 @@ private struct StepForm: View {
 }
 
 private extension View {
-    func planForm(_ title: String, saving: Bool, ready: Bool, add: @escaping () -> Void) -> some View { modifier(PlanFormBar(title: title, saving: saving, ready: ready, add: add)) }
+    func planForm(_ title: String, saving: Bool, ready: Bool, action: String = "Add", add: @escaping () -> Void) -> some View {
+        modifier(PlanFormBar(title: title, saving: saving, ready: ready, action: action, add: add))
+    }
 }
 
 private struct PlanFormBar: ViewModifier {
     @Environment(\.dismiss) private var dismiss
-    let title: String, saving: Bool, ready: Bool, add: () -> Void
+    let title: String, saving: Bool, ready: Bool, action: String, add: () -> Void
     func body(content: Content) -> some View {
         content.scrollContentBackground(.hidden).appBackground(Brand.violet)
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    if saving { ProgressView() } else { Button("Add", action: add).fontWeight(.semibold).disabled(!ready) }
+                    if saving { ProgressView() } else { Button(action, action: add).fontWeight(.semibold).disabled(!ready) }
                 }
             }
     }

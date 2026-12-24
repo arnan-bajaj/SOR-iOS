@@ -122,7 +122,9 @@ struct MainTabs: View {
         .fullScreenCover(item: Binding(get: { debugNative.map { WebLink(title: $0, path: $0) } }, set: { debugNative = $0?.path })) { l in
             NavigationStack {
                 switch l.path {
-                case "timeline": SeasonTimelineView()
+                case "timeline":
+                    SeasonTimelineView().navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
+                        .navigationDestination(for: WebLink.self) { WebPageView(title: $0.title, path: $0.path) }
                 case "boardroom": BoardRoomView()
                 case "analytics": AnalyticsView()
                 case "actions": ActionItemsView()

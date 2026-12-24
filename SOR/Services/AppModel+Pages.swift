@@ -171,10 +171,6 @@ extension AppModel {
 
     // MARK: Timeline (the rest is in AppModel+Timeline.swift)
 
-    /// Running late: past its date, or waiting on something unfinished that's due after it (the Schedule's forecast, simplified).
-    func isLate(_ t: TaskItem) -> Bool {
-        guard !isDone(t), !t.effectiveDue.isEmpty else { return false }
-        if t.effectiveDue < Day.iso() { return true }
-        return t.blockedBy.compactMap(task).contains { !isDone($0) && !$0.effectiveDue.isEmpty && $0.effectiveDue >= t.effectiveDue }
-    }
+    /// Overdue: past its date and not done. The only thing that's ever red.
+    func isLate(_ t: TaskItem) -> Bool { !isDone(t) && !t.effectiveDue.isEmpty && t.effectiveDue < Day.iso() }
 }

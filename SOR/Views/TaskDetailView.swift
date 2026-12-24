@@ -50,6 +50,7 @@ struct TaskDetailView: View {
                 Picker("Priority", selection: Binding(get: { t.priority }, set: { model.update(t, ["priority": $0.rawValue]) })) {
                     ForEach(Priority.allCases) { Text($0.label).tag($0) }
                 }
+                optionalDate("Start date", t.startDate) { model.update(t, ["startDate": $0]) }
                 dueRow(t)
                 Button { pickingPeople = true } label: {
                     HStack {
@@ -83,7 +84,6 @@ struct TaskDetailView: View {
                         Text(t.backupUids.isEmpty ? "Nobody" : t.backupUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
-                optionalDate("Start date", t.startDate) { model.update(t, ["startDate": $0]) }
                 if !t.dueDate.isEmpty || !t.newDueDate.isEmpty {
                     optionalDate("Second deadline", t.newDueDate) { model.update(t, ["newDueDate": $0]) }
                 }
@@ -228,10 +228,10 @@ struct TaskDetailView: View {
             PeoplePicker(selected: t.backupUids) { model.update(t, ["backupUids": $0]) }
         }
         .sheet(isPresented: $pickingDeps) {
-            TaskPicker(title: "Blocked by", selected: t.blockedBy, exclude: t.id) { model.update(t, ["blockedBy": $0]) }
+            TaskPicker(title: "Blocked by", selected: t.blockedBy, exclude: t.id) { link(t, "blockedBy", $0) }
         }
         .sheet(isPresented: $pickingParts) {
-            TaskPicker(title: "What it's made of", selected: t.childIds, exclude: t.id) { model.update(t, ["childIds": $0]) }
+            TaskPicker(title: "What it's made of", selected: t.childIds, exclude: t.id) { link(t, "childIds", $0) }
         }
         .onAppear {
             title = t.title
@@ -309,6 +309,11 @@ struct TaskDetailView: View {
                     .buttonStyle(.plain)
             }
         }
+    }
+
+    /// What it waits on, or a goal's steps. Two that wait on each other could never start.
+    private func link(_ t: TaskItem, _ field: String, _ ids: [String]) {
+        if model.setLinks(t.id, field, ids) == nil { model.toast = "That would go in a circle: one of those already waits for “\(t.title)”." }
     }
 
     private func saveTitle(_ t: TaskItem) {

@@ -42,6 +42,7 @@ open SOR.xcodeproj
 
 - `./dev-install.sh`: a 7-day test copy on your plugged-in iPhone, signed with your free Personal Team (bundle `org.systemoverload.team.dev`; no push, universal links or live widget).
 - `./release.sh`: archive, cloud-sign with the App Store Connect API key (`~/.appstoreconnect/private_keys/`, never in the repo) and upload to TestFlight. The Apple account is an Individual membership, so this is the only way builds get signed from this Mac.
+- `tools/plan-test/run.sh`: checks the Timeline's plan (`SeasonPlan.swift`) against the website's own answers. Run it after changing either.
 - `tools/make-icon.swift`: draws the app icon (`swift tools/make-icon.swift out.png`).
 
 ## Push, links, check-in, widget
