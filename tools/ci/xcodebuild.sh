@@ -4,7 +4,7 @@ set -uo pipefail
 mkdir -p build
 xcodebuild "$@" > build/xcodebuild.log 2>&1
 code=$?
-grep -E '(error|warning): .*|\*\* .* \*\*' build/xcodebuild.log | grep -vE 'SourcePackages|DerivedData' | sort -u | head -60
+grep -E '(error|warning): .*|\*\* .* \*\*' build/xcodebuild.log | grep -vE 'SourcePackages|DerivedData|build/sim/' | sort -u | head -60
 if [ $code -ne 0 ]; then
   here="$(pwd)/"
   grep -E 'error:' build/xcodebuild.log | sort -u | head -10 | while IFS= read -r l; do
