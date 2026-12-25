@@ -18,7 +18,8 @@ struct SeasonTimelineView: View {
     }
     /// What just changed, and the way back.
     struct ChangeNote: Equatable {
-        let id = UUID(), text: String, changes: [AppModel.TaskChange]
+        let id = UUID()
+        let text: String, changes: [AppModel.TaskChange]
         static func == (a: Self, b: Self) -> Bool { a.id == b.id }
     }
     @Environment(AppModel.self) private var model
