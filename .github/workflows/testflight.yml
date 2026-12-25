@@ -1,0 +1,30 @@
+# Lists the TestFlight builds, or expires every build of one version. Only runs when someone starts it.
+name: TestFlight builds
+on:
+  workflow_dispatch:
+    inputs:
+      expire:
+        description: Version to expire, like 1.2.1 (can't be undone). Empty only lists them.
+        required: false
+permissions:
+  contents: read
+
+jobs:
+  builds:
+    name: TestFlight builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: testflight
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          EXPIRE: ${{ inputs.expire }}
+        run: |
+          export KEY_FILE="$RUNNER_TEMP/key.p8"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          ruby tools/ci/check-key.rb "$KEY_FILE"
+          ruby tools/testflight.rb
