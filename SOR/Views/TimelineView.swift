@@ -303,6 +303,7 @@ private struct PlanSummary: View {
 private struct NowAndNext: View {
     @Environment(AppModel.self) private var model
     let plan: SeasonPlan, sections: [SeasonPlan.Section]
+    var labelWidth: CGFloat = 88
 
     var body: some View {
         let open = sections.flatMap(\.lines).map(\.row).filter { !$0.item.isGoal && !$0.item.done && !$0.undated }
@@ -311,12 +312,12 @@ private struct NowAndNext: View {
         let now = going.min { ($0.due ?? 0) < ($1.due ?? 0) }, more = going.count - 1
         let next = coming.min { ($0.start ?? 0) < ($1.start ?? 0) }
         if let now {
-            TaskLink(id: now.id) { PlanLine(label: "Now", color: .now, title: now.item.title, sub: "due \(short(now.due ?? 0)) · \(who(now))", more: more > 0 ? "and \(more) more" : "") }
-        } else { PlanLine(label: "Now", color: .now, sub: "Nothing has to be going right now.") }
+            TaskLink(id: now.id) { PlanLine(label: "Now", labelWidth: labelWidth, color: .now, title: now.item.title, sub: "due \(short(now.due ?? 0)) · \(who(now))", more: more > 0 ? "and \(more) more" : "") }
+        } else { PlanLine(label: "Now", labelWidth: labelWidth, color: .now, sub: "Nothing has to be going right now.") }
         Divider()
         if let next {
-            TaskLink(id: next.id) { PlanLine(label: "Next", title: next.item.title, sub: "\(next.hasStart ? "starts" : "due") \(short(next.start ?? 0)) · \(who(next))") }
-        } else { PlanLine(label: "Next", sub: "Nothing else is planned.") }
+            TaskLink(id: next.id) { PlanLine(label: "Next", labelWidth: labelWidth, title: next.item.title, sub: "\(next.hasStart ? "starts" : "due") \(short(next.start ?? 0)) · \(who(next))") }
+        } else { PlanLine(label: "Next", labelWidth: labelWidth, sub: "Nothing else is planned.") }
     }
 
     private func who(_ r: SeasonPlan.Row) -> String { let w = model.names(r); return w.isEmpty ? "no one on it yet" : w }
@@ -324,6 +325,7 @@ private struct NowAndNext: View {
 
 private struct PlanLine: View {
     let label: String
+    var labelWidth: CGFloat = 88 // fits "Competition"
     var color: Color = .secondary
     var title = ""
     let sub: String
@@ -331,7 +333,7 @@ private struct PlanLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(label).font(.footnote.weight(.semibold)).foregroundStyle(color).frame(width: 88, alignment: .leading)
+            Text(label).font(.footnote.weight(.semibold)).foregroundStyle(color).frame(width: labelWidth, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 if !title.isEmpty { Text(title).font(.subheadline.weight(.semibold)) }
                 Text(sub).font(.footnote).foregroundStyle(.secondary)
@@ -385,7 +387,7 @@ struct HomeTimeline: View {
         let problems = plan.problems(sections)
         return VStack(spacing: 0) {
             if let goal { goalRow(plan, goal); Divider() }
-            NowAndNext(plan: plan, sections: sections)
+            NowAndNext(plan: plan, sections: sections, labelWidth: 44)
             if let worst = problems.first {
                 Divider()
                 NavigationLink(value: TasksPage.timeline) {
