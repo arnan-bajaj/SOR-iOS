@@ -179,6 +179,7 @@ struct SeasonTimelineView: View {
             }
             .foregroundStyle(.primary).padding(.horizontal, 14).padding(.vertical, 13).contentShape(Rectangle()).glass(14)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Whose steps to show: \(label)")
     }
 
@@ -229,13 +230,18 @@ private extension AppModel {
     func subteamName(_ r: SeasonPlan.Row) -> String { r.item.subteamId == "goals" ? "" : subteam(r.item.subteamId)?.name ?? "" }
 }
 
+private extension Color {
+    /// What's on now: each look has its own blue.
+    static var now: Color { Look.isMetal ? Look.accent : .accentColor }
+}
+
 private extension SeasonPlan.Kind {
     var color: Color {
         switch self {
         case .done: .green
         case .late: .red
         case .clash: Look.pair(0xB25000, 0xFF9F29) // dark enough to read on white
-        case .doing, .ready: .accentColor
+        case .doing, .ready: .now
         case .next: .secondary
         }
     }
@@ -284,8 +290,8 @@ private struct PlanSummary: View {
         let done = "\(steps.filter(\.item.done).count) of \(count(steps.count, "step")) done"
         VStack(spacing: 0) {
             if let now {
-                TaskLink(id: now.id) { line("Now", .accentColor, now.item.title, "due \(short(now.due ?? 0)) · \(who(now))", more > 0 ? "and \(more) more" : "") }
-            } else { line("Now", .accentColor, "", "Nothing has to be going right now.") }
+                TaskLink(id: now.id) { line("Now", .now, now.item.title, "due \(short(now.due ?? 0)) · \(who(now))", more > 0 ? "and \(more) more" : "") }
+            } else { line("Now", .now, "", "Nothing has to be going right now.") }
             Divider()
             if let next {
                 TaskLink(id: next.id) { line("Next", .secondary, next.item.title, "\(next.hasStart ? "starts" : "due") \(short(next.start ?? 0)) · \(who(next))") }
@@ -364,7 +370,7 @@ private struct PlanList: View {
     @ViewBuilder private func stop(_ s: Stop, first: Bool, last: Bool) -> some View {
         switch s {
         case .today:
-            StopRow(first: first, last: last, dot: .accentColor, filled: true, day: "Today", away: short(plan.today), dayColor: .accentColor) { EmptyView() }
+            StopRow(first: first, last: last, dot: .now, filled: true, day: "Today", away: short(plan.today), dayColor: .now) { EmptyView() }
         case .comp(let c, let day):
             StopRow(first: first, last: last, dot: .primary, filled: true, day: short(day), away: day <= plan.today ? "now" : SeasonPlan.away(day - plan.today)) {
                 Button { sheet = .meeting(c) } label: {
