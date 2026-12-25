@@ -13,7 +13,6 @@ struct WrappedStats {
     struct SubteamCount { var name: String; var color: Color; var n: Int }
 
     var season: Season
-    var live: Bool
     var name: String
     var hasMarks = true
 
@@ -202,12 +201,14 @@ extension AppModel {
         return list.first { $0.start <= day && day <= $0.end }
     }
     /// Every season that has begun, newest first. Each offseason and each build season is its own season.
-    var wrappedSeasons: [Season] { seasons.filter { seasonFrom($0) <= Day.iso() }.reversed() }
-    /// Still going, so its numbers are "so far".
-    func isSoFar(_ s: Season) -> Bool { s.id == currentSeason.id || s.end >= Day.iso() }
+    var begunSeasons: [Season] { seasons.filter { seasonFrom($0) <= Day.iso() }.reversed() }
+    /// The ones whose Wrapped is out (AppModel+WrappedRelease).
+    var wrappedSeasons: [Season] { begunSeasons.filter { wrappedRelease($0) != nil } }
+    /// Its numbers still change, so they're read again now and then.
+    func isStillGoing(_ s: Season) -> Bool { s.id == currentSeason.id || s.end >= Day.iso() }
 
     func wrapped(_ season: Season) async throws -> WrappedStats {
-        if let hit = WrappedCache.shared.stats[season.id], !(isSoFar(season) && Date().timeIntervalSince(hit.at) > 300) { return hit.value }
+        if let hit = WrappedCache.shared.stats[season.id], !(isStillGoing(season) && Date().timeIntervalSince(hit.at) > 300) { return hit.value }
         let d = try await gatherWrapped(season)
         WrappedCache.shared.stats[season.id] = (Date(), d)
         return d
@@ -225,7 +226,6 @@ extension AppModel {
     /// gather() in mod-wrapped.
     private func gatherWrapped(_ season: Season) async throws -> WrappedStats {
         let me = uid
-        let live = season.id == currentSeason.id
         let inIt: (String) -> Bool = { [self] day in !day.isEmpty && seasonForDay(day)?.id == season.id }
         let from = seasonFrom(season)
 
@@ -245,7 +245,7 @@ extension AppModel {
         let name = profile?.name ?? authName
         let mine = people.first { $0.uid == me } ?? people.first { r in r.uid.isEmpty && ([r.name] + r.aliases).contains { Self.normName($0) == Self.normName(name) && !Self.normName(name).isEmpty } }
         let isMe: (Mark) -> Bool = { $0.uid == me || (mine != nil && $0.rosterId == mine!.id) }
-        var out = WrappedStats(season: season, live: live, name: name)
+        var out = WrappedStats(season: season, name: name)
         out.hasMarks = marks != nil
 
         // ── Shifts, the way the sheet scores them

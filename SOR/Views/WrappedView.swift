@@ -34,7 +34,7 @@ struct WrappedFact: Hashable {
 enum WrappedPage {
     case stat(tone: Int, kicker: String, big: String, count: Double?, small: Bool, say: String, facts: [WrappedFact], ghost: String)
     case badges([EarnedBadge])
-    case summary(WrappedStats, empty: Bool)
+    case summary(WrappedStats, empty: Bool, soFar: Bool)
     case failed(String)
 
     var tone: Int {
@@ -46,11 +46,11 @@ enum WrappedPage {
     }
 
     /// cards() in mod-wrapped.
-    static func pages(_ d: WrappedStats) -> [WrappedPage] {
+    static func pages(_ d: WrappedStats, soFar: Bool) -> [WrappedPage] {
         let p = Badge.plural
         let s = d.season
         var out: [WrappedPage] = []
-        out.append(.stat(tone: 0, kicker: s.name + (d.live ? " · so far" : ""), big: "\(d.firstName), this was your season.", count: nil, small: true,
+        out.append(.stat(tone: 0, kicker: s.name + (soFar ? " · so far" : ""), big: "\(d.firstName), this was your season.", count: nil, small: true,
                          say: "\(WrappedLook.monthDay(s.start)) – \(WrappedLook.monthDay(s.end)). Let's look at what you did.", facts: [], ghost: ""))
         if d.score.score > 0 || d.came > 0 {
             var facts: [WrappedFact] = []
@@ -109,7 +109,7 @@ enum WrappedPage {
         }
         let badges = d.badges
         if !badges.isEmpty { out.append(.badges(badges)) }
-        out.append(.summary(d, empty: out.count == 1))
+        out.append(.summary(d, empty: out.count == 1, soFar: soFar))
         return out
     }
 }
@@ -118,6 +118,8 @@ enum WrappedPage {
 
 struct WrappedStoryView: View {
     let season: Season
+    /// How to show it, for an owner looking before it's out. Everyone else gets it the way it was released.
+    var preview: WrappedRelease? = nil
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var pages: [WrappedPage] = []
@@ -174,7 +176,7 @@ struct WrappedStoryView: View {
         .accessibilityAction(named: "Next card") { step(1) }
         .accessibilityAction(named: "Previous card") { step(-1) }
         .task {
-            do { pages = WrappedPage.pages(try await model.wrapped(season)) }
+            do { pages = WrappedPage.pages(try await model.wrapped(season), soFar: (preview ?? model.wrappedRelease(season)) == .soFar) }
             catch { pages = [.failed(season.name)] }
         }
     }
@@ -290,8 +292,8 @@ struct WrappedCardView: View {
                 }
                 Spacer(minLength: 0)
             }
-        case let .summary(d, empty):
-            summary(d, empty: empty)
+        case let .summary(d, empty, soFar):
+            summary(d, empty: empty, soFar: soFar)
         case let .failed(name):
             VStack(alignment: .leading, spacing: 14) {
                 Text(name).font(.headline).foregroundStyle(.white.opacity(0.75))
@@ -302,7 +304,7 @@ struct WrappedCardView: View {
         }
     }
 
-    @ViewBuilder private func summary(_ d: WrappedStats, empty: Bool) -> some View {
+    @ViewBuilder private func summary(_ d: WrappedStats, empty: Bool, soFar: Bool) -> some View {
         let badges = d.badges
         let tiles: [(String, String)] = [
             (WrappedLook.num(d.score.score), d.score.score == 1 ? "shift" : "shifts"),
@@ -311,7 +313,7 @@ struct WrappedCardView: View {
             (d.streak > 1 ? "\(d.streak)" : d.topPct > 0 ? "\(d.topPct)%" : "\(d.itemsDone)", d.streak > 1 ? "week streak" : d.topPct > 0 ? "top of the team" : "action items"),
         ]
         VStack(alignment: .leading, spacing: 16) {
-            Text(empty ? d.season.name : d.season.name + (d.live ? ", so far" : "")).font(.headline).foregroundStyle(.white.opacity(0.75))
+            Text(empty ? d.season.name : d.season.name + (soFar ? ", so far" : "")).font(.headline).foregroundStyle(.white.opacity(0.75))
             Text(empty ? "Not much here yet" : d.firstName).font(.system(size: 52, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.5)
             if empty {
                 Text("Once you've been to a meeting or finished a task this season, it shows up here.").font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
@@ -333,7 +335,7 @@ struct WrappedCardView: View {
                         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                 }
-                Text(d.live ? "And the season isn't over yet." : "That's a season to be proud of.").font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                Text(soFar ? "And the season isn't over yet." : "That's a season to be proud of.").font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                 Text("System Overload · FRC 6059").font(.footnote.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(.white.opacity(0.5))
             }
             if !d.hasMarks { Text("Attendance couldn't be read, so shifts aren't counted here.").font(.footnote).foregroundStyle(.white.opacity(0.6)) }

@@ -73,7 +73,8 @@ extension AppModel {
         demoComments["t0"] = [Comment(id: "c1", ["authorId": "u-sam", "body": "Drive kP feels high on carpet. Let's try 0.04 after school.", "createdAt": Double(nowMs - 3_600_000)])]
         allTasks = docs.map { TaskItem(id: $0.key, $0.value) }
 
-        settings = ["calendar": ["ics": Self.demoICS()], "leadership": ["boardEmails": ["alex@example.com"]]]
+        settings = ["calendar": ["ics": Self.demoICS()], "leadership": ["boardEmails": ["alex@example.com"]],
+                    "wrapped": ["seasons": [Season.home: WrappedRelease.soFar.rawValue]]]
         let now = Double(nowMs)
         boardChannel = [
             ChannelMessage(id: "m1", ["text": "Kickoff venue: the library said yes for the 9th.", "authorId": "u-priya", "authorName": "Priya Nair", "createdAt": now - 86_400_000]),

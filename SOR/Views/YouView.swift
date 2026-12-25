@@ -43,7 +43,7 @@ struct YouView: View {
                 }
 
                 // Your season, wrapped (one per offseason and build season) and the badges you've collected, native
-                // (WrappedView, BadgesView). The numbers match the website's You › Wrapped.
+                // (WrappedView, BadgesView). The numbers match the website's You › Wrapped. Only seasons the owners have released.
                 if !model.wrappedSeasons.isEmpty {
                     Section("Wrapped") {
                         NavigationLink(value: YouPage.badges) {
@@ -60,7 +60,7 @@ struct YouView: View {
                                 HStack {
                                     RowLabel(title: s.name, systemImage: "trophy.fill", color: Brand.amber)
                                     Spacer()
-                                    if model.isSoFar(s) {
+                                    if model.wrappedRelease(s) == .soFar {
                                         Text("So far").font(.caption.weight(.semibold)).foregroundStyle(Brand.amber)
                                             .padding(.horizontal, 8).padding(.vertical, 3).background(Brand.amber.opacity(0.15), in: Capsule())
                                     }
@@ -68,7 +68,7 @@ struct YouView: View {
                                 }
                             }
                             .foregroundStyle(.primary)
-                            .accessibilityLabel("\(s.name), wrapped\(model.isSoFar(s) ? ", so far" : "")")
+                            .accessibilityLabel("\(s.name), wrapped\(model.wrappedRelease(s) == .soFar ? ", so far" : "")")
                         }
                     }
                 }
@@ -126,6 +126,7 @@ struct YouView: View {
                         NavigationLink(value: YouPage.sendNotification) { RowLabel(title: "Send a Notification", systemImage: "paperplane.fill", color: Brand.blue) }
                         NavigationLink(value: YouPage.peopleNotifications) { RowLabel(title: "People's Notifications", systemImage: "bell.badge.fill", color: .red) }
                         NavigationLink(value: YouPage.requireUpdate) { RowLabel(title: "Require an Update", systemImage: "arrow.down.app.fill", color: Brand.violet) }
+                        NavigationLink(value: YouPage.releaseWrapped) { RowLabel(title: "Release Wrapped", systemImage: "trophy.fill", color: Brand.amber) }
                     }
                     if model.isLead {
                         NavigationLink(value: YouPage.signupRecords) { RowLabel(title: "Signup Records", systemImage: "doc.text.fill", color: Brand.amber) }
@@ -186,6 +187,7 @@ struct YouView: View {
                 case .blocked: BlockedPeopleView()
                 case .badges: BadgesView()
                 case .requireUpdate: RequireUpdateView()
+                case .releaseWrapped: ReleaseWrappedView()
                 case .online: OnlineNowView()
                 case .sendNotification: SendNotificationView()
                 case .peopleNotifications: PeopleNotificationsView()
@@ -208,7 +210,7 @@ struct YouView: View {
     }
 }
 
-enum YouPage: Hashable { case team, boardRoom, notifications, analytics, archive, helperChats, signupRecords, reports, blocked, badges, requireUpdate, online, sendNotification, peopleNotifications }
+enum YouPage: Hashable { case team, boardRoom, notifications, analytics, archive, helperChats, signupRecords, reports, blocked, badges, requireUpdate, releaseWrapped, online, sendNotification, peopleNotifications }
 
 struct NotificationSettingsView: View {
     @Environment(AppModel.self) private var model
