@@ -38,9 +38,24 @@ jobs:
         if: matrix.build == 'release'
         run: ./tools/ci/archive.sh 1
 
+  key:
+    name: App Store Connect key
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: testflight
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: ruby tools/ci/check-key.rb
+        env: &key
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }} # only if the key is from another team than release.sh's
+
   testflight:
     name: TestFlight
-    needs: check
+    needs: [check, key]
     if: github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 60
@@ -53,9 +68,5 @@ jobs:
       - name: Build
         run: ./tools/ci/archive.sh "$(TZ=America/Los_Angeles date +%Y%m%d%H%M)" # the same numbers as release.sh
       - name: Sign and upload
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_KEY: ${{ secrets.ASC_KEY }}
-        run: |
-          [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_KEY" ] || { echo "::error::Add ASC_KEY_ID and ASC_KEY to the testflight environment (README, TestFlight from GitHub)"; exit 1; }
-          ./tools/ci/upload.sh
+        env: *key
+        run: ./tools/ci/upload.sh

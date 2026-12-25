@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 ISSUER="${ASC_ISSUER_ID:-$(sed -n 's/^ISSUER="${ASC_ISSUER_ID:-\(.*\)}"$/\1/p' release.sh)}"
 TEAM="$(sed -n 's/^DEVELOPMENT_TEAM = *//p' Config.xcconfig)"
 DIR="$(mktemp -d)"; trap 'rm -rf "$DIR"' EXIT
-(umask 077; printf '%s\n' "$ASC_KEY" > "$DIR/key.p8")
+ruby tools/ci/check-key.rb "$DIR/key.p8"
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$DIR/key.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ISSUER")
 
 # First to a file, to look at what Apple signed: a missing entitlement would quietly turn off push, links or the widget
