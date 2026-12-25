@@ -16,6 +16,7 @@ struct HomeView: View {
                     stats
                     if let m = model.meetingNow { hereCard(m) }
                     else if let sh = model.openShifts.first, let e = sh.event { hereCard(e) }
+                    HomeTimeline()
                     if let next = nextMeeting { nextUp(next) }
                     if let comp = model.nextCompetition { competitionCard(comp) }
                     comingUp
@@ -28,6 +29,8 @@ struct HomeView: View {
             .appBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
+            .navigationDestination(for: WebLink.self) { WebPageView(title: $0.title, path: $0.path) }
+            .navigationDestination(for: TasksPage.self) { $0.screen }
             .sheet(item: $openMeeting) { MeetingDetailView(event: $0) }
             .sheet(isPresented: $checkingIn) { CheckInSheet() }
             .refreshable { model.refreshCalendar(force: true) }

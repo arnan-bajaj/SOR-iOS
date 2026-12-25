@@ -46,18 +46,22 @@ struct TasksView: View {
             .navigationDestination(for: String.self) { BoardView(boardId: $0) }
             .navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
             .navigationDestination(for: WebLink.self) { WebPageView(title: $0.title, path: $0.path) }
-            .navigationDestination(for: TasksPage.self) { page in
-                switch page {
-                case .actions: ActionItemsView()
-                case .archive: ArchiveView()
-                case .timeline: SeasonTimelineView()
-                }
-            }
+            .navigationDestination(for: TasksPage.self) { $0.screen }
         }
     }
 }
 
-enum TasksPage: Hashable { case actions, archive, timeline }
+enum TasksPage: Hashable {
+    case actions, archive, timeline
+
+    @MainActor @ViewBuilder var screen: some View {
+        switch self {
+        case .actions: ActionItemsView()
+        case .archive: ArchiveView()
+        case .timeline: SeasonTimelineView()
+        }
+    }
+}
 
 struct BoardRow: View {
     let name: String

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Opens the Timeline in the Simulator with the demo's made-up data: does it run, and what does it look like?
+# Opens Home and the Timeline in the Simulator with the demo's made-up data: does it run, and what does it look like?
 # The pictures go into the log as text, because that's all a cloud session can read back. Get one out with:
 #   sed -n '/BEGIN light/,/END light/p' log.txt | grep -v 'PICTURE' | sed 's/^[^ ]*Z //' | base64 -d > light.jpg
 #   tools/ci/screens.sh <SOR.app built for the Simulator>
@@ -12,14 +12,14 @@ xcrun simctl install "$PHONE" "$1"
 shoot() { # name, light or dark, text size, then what to start the app with
   name="$1"; xcrun simctl ui "$PHONE" appearance "$2"; xcrun simctl ui "$PHONE" content_size "$3"; shift 3
   xcrun simctl terminate "$PHONE" $ID 2>/dev/null || true
-  pid="$(xcrun simctl launch "$PHONE" $ID -demo -openNative timeline "$@" | awk '{print $NF}')"
+  pid="$(xcrun simctl launch "$PHONE" $ID -demo "$@" | awk '{print $NF}')"
   sleep 12
-  kill -0 "$pid" 2>/dev/null || { echo "::error::The app closed by itself on the Timeline ($name)"; exit 1; }
+  kill -0 "$pid" 2>/dev/null || { echo "::error::The app closed by itself ($name)"; exit 1; }
   xcrun simctl io "$PHONE" screenshot "build/$name.png" >/dev/null 2>&1
   sips -Z 1300 -s format jpeg -s formatOptions 70 "build/$name.png" --out "build/$name.jpg" >/dev/null
   echo "PICTURE BEGIN $name"; base64 -b 1000 -i "build/$name.jpg"; echo "PICTURE END $name"
 }
-shoot light light extra-small
-shoot dark dark large
-shoot metal light large -look metal
-shoot step dark large -timeline step:g1
+shoot home light large
+shoot homedark dark extra-small
+shoot homemetal light large -look metal
+shoot timeline light large -openNative timeline

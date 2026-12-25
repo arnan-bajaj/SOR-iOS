@@ -31,7 +31,7 @@ jobs:
         run: |
           xcodegen generate
           ./tools/ci/xcodebuild.sh -project SOR.xcodeproj -scheme SOR -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build
-      - name: Open the Timeline in the Simulator
+      - name: Open Home and the Timeline in the Simulator
         if: matrix.build == 'debug'
         run: ./tools/ci/screens.sh build/sim/Build/Products/Debug-iphonesimulator/SOR.app
       - name: Build the App Store version, unsigned

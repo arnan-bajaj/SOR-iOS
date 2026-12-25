@@ -282,35 +282,54 @@ private struct PlanSummary: View {
 
     var body: some View {
         let steps = sections.flatMap(\.lines).map(\.row).filter { !$0.item.isGoal }
-        let open = steps.filter { !$0.item.done && !$0.undated }
-        let going = open.filter { [.doing, .ready].contains(plan.status($0).kind) }
-        let coming = open.filter { [.next, .clash].contains(plan.status($0).kind) && ($0.start ?? 0) > plan.today }
-        let now = going.min { ($0.due ?? 0) < ($1.due ?? 0) }, more = going.count - 1
-        let next = coming.min { ($0.start ?? 0) < ($1.start ?? 0) }
         let done = "\(steps.filter(\.item.done).count) of \(count(steps.count, "step")) done"
         VStack(spacing: 0) {
-            if let now {
-                TaskLink(id: now.id) { line("Now", .now, now.item.title, "due \(short(now.due ?? 0)) · \(who(now))", more > 0 ? "and \(more) more" : "") }
-            } else { line("Now", .now, "", "Nothing has to be going right now.") }
-            Divider()
-            if let next {
-                TaskLink(id: next.id) { line("Next", .secondary, next.item.title, "\(next.hasStart ? "starts" : "due") \(short(next.start ?? 0)) · \(who(next))") }
-            } else { line("Next", .secondary, "", "Nothing else is planned.") }
+            NowAndNext(plan: plan, sections: sections)
             Divider()
             if let c = model.nextCompetition {
                 let n = (SeasonPlan.day(c.dayKey) ?? plan.today) - plan.today
                 Button { sheet = .meeting(c) } label: {
-                    line("Competition", .secondary, n <= 0 ? "Happening now" : SeasonPlan.days(n), "\(c.title) · \(short(plan.today + n))", done).contentShape(Rectangle())
+                    PlanLine(label: "Competition", title: n <= 0 ? "Happening now" : SeasonPlan.days(n), sub: "\(c.title) · \(short(plan.today + n))", more: done)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            } else { line("So far", .secondary, done, "No competition on the calendar yet") }
+            } else { PlanLine(label: "So far", title: done, sub: "No competition on the calendar yet") }
         }
         .glass(18)
     }
+}
+
+/// The step to work on now and the one after it. On the Timeline and on Home.
+private struct NowAndNext: View {
+    @Environment(AppModel.self) private var model
+    let plan: SeasonPlan, sections: [SeasonPlan.Section]
+
+    var body: some View {
+        let open = sections.flatMap(\.lines).map(\.row).filter { !$0.item.isGoal && !$0.item.done && !$0.undated }
+        let going = open.filter { [.doing, .ready].contains(plan.status($0).kind) }
+        let coming = open.filter { [.next, .clash].contains(plan.status($0).kind) && ($0.start ?? 0) > plan.today }
+        let now = going.min { ($0.due ?? 0) < ($1.due ?? 0) }, more = going.count - 1
+        let next = coming.min { ($0.start ?? 0) < ($1.start ?? 0) }
+        if let now {
+            TaskLink(id: now.id) { PlanLine(label: "Now", color: .now, title: now.item.title, sub: "due \(short(now.due ?? 0)) · \(who(now))", more: more > 0 ? "and \(more) more" : "") }
+        } else { PlanLine(label: "Now", color: .now, sub: "Nothing has to be going right now.") }
+        Divider()
+        if let next {
+            TaskLink(id: next.id) { PlanLine(label: "Next", title: next.item.title, sub: "\(next.hasStart ? "starts" : "due") \(short(next.start ?? 0)) · \(who(next))") }
+        } else { PlanLine(label: "Next", sub: "Nothing else is planned.") }
+    }
 
     private func who(_ r: SeasonPlan.Row) -> String { let w = model.names(r); return w.isEmpty ? "no one on it yet" : w }
+}
 
-    private func line(_ label: String, _ color: Color, _ title: String, _ sub: String, _ more: String = "") -> some View {
+private struct PlanLine: View {
+    let label: String
+    var color: Color = .secondary
+    var title = ""
+    let sub: String
+    var more = ""
+
+    var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(label).font(.footnote.weight(.semibold)).foregroundStyle(color).frame(width: 88, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
@@ -323,6 +342,101 @@ private struct PlanSummary: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
     }
+}
+
+/// A piece for each step, colored by how it's doing.
+private struct StepBar: View {
+    let plan: SeasonPlan, steps: [SeasonPlan.Row]
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(steps) { s in
+                let k = plan.status(s).kind
+                Capsule().fill(k == .next ? Color.secondary.opacity(0.3) : k.color)
+            }
+        }
+        .frame(height: 5).accessibilityHidden(true)
+    }
+}
+
+// MARK: - On Home: the next goal, what's on now, what's next, and whether something has to be fixed
+
+struct HomeTimeline: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let plan = model.seasonPlan
+        let sections = plan.sections(ops: model.opsSubteams)
+        let loading = !model.loaded.contains("tasks")
+        if loading || !sections.isEmpty || model.canEdit {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    SectionTitle(text: "Timeline")
+                    NavigationLink("See all", value: TasksPage.timeline).font(.subheadline.weight(.medium)).accessibilityLabel("See the whole Timeline")
+                }
+                if loading { SkeletonRows(count: 2) }
+                else if sections.isEmpty { noPlan }
+                else { card(plan, sections) }
+            }
+        }
+    }
+
+    private func card(_ plan: SeasonPlan, _ sections: [SeasonPlan.Section]) -> some View {
+        let goal = sections.compactMap(\.goal).first { !$0.item.done && $0.due != nil }
+        let problems = plan.problems(sections)
+        return VStack(spacing: 0) {
+            if let goal { goalRow(plan, goal); Divider() }
+            NowAndNext(plan: plan, sections: sections)
+            if let worst = problems.first {
+                Divider()
+                NavigationLink(value: TasksPage.timeline) {
+                    HStack(spacing: 10) {
+                        KindIcon(kind: plan.status(worst).kind)
+                        Text("\(count(problems.count, "thing")) to fix").font(.subheadline.weight(.semibold))
+                        Spacer(minLength: 0)
+                        chevron
+                    }
+                    .padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .glass(22, tint: Brand.violet)
+    }
+
+    private func goalRow(_ plan: SeasonPlan, _ g: SeasonPlan.Row) -> some View {
+        let n = (g.due ?? plan.today) - plan.today, steps = plan.steps(of: g.id)
+        let away = n < 0 ? "\(SeasonPlan.days(-n)) overdue" : SeasonPlan.away(n)
+        return NavigationLink(value: TasksPage.timeline) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Next goal · \(away)").font(.caption.weight(.bold)).foregroundStyle(n < 0 ? SeasonPlan.Kind.late.color : Brand.violet).textCase(.uppercase).tracking(0.5)
+                HStack(spacing: 10) {
+                    Text(g.item.title).font(.headline).multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    chevron
+                }
+                Text(dots(["Due \(short(plan.today + n))", steps.isEmpty ? "no steps yet" : "\(steps.filter(\.item.done).count) of \(count(steps.count, "step")) done"]))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                if !steps.isEmpty { StepBar(plan: plan, steps: steps).padding(.top, 4) }
+            }
+            .padding(14).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var noPlan: some View {
+        NavigationLink(value: TasksPage.timeline) {
+            HStack(spacing: 12) {
+                IconTile(systemImage: "flag.fill", color: Brand.violet, size: 36)
+                Text("No plan for \(model.currentSeason.name) yet. Add the first goal.").foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                chevron
+            }
+            .padding(14).contentShape(Rectangle()).glass(18)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var chevron: some View { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true) }
 }
 
 // MARK: - The plan: a line down the page, from what's overdue to the last goal
@@ -443,15 +557,7 @@ private struct SectionCard: View {
                     .buttonStyle(.plain).accessibilityLabel("\(folded ? "Show" : "Hide") the steps of \(section.title)")
                 }
             }
-            if !steps.isEmpty { // a piece for each step, colored by how it's doing
-                HStack(spacing: 3) {
-                    ForEach(steps) { s in
-                        let k = plan.status(s).kind
-                        Capsule().fill(k == .next ? Color.secondary.opacity(0.3) : k.color)
-                    }
-                }
-                .frame(height: 5).padding(.horizontal, 14).padding(.bottom, 10).accessibilityHidden(true)
-            }
+            if !steps.isEmpty { StepBar(plan: plan, steps: steps).padding(.horizontal, 14).padding(.bottom, 10) }
             if let g = section.goal, plan.status(g).kind == .clash {
                 Text(plan.status(g).text).font(.caption.weight(.semibold)).foregroundStyle(SeasonPlan.Kind.clash.color).padding(.horizontal, 14).padding(.bottom, 8)
             }

@@ -45,7 +45,7 @@ MEETINGS
 LEADERSHIP
 • Action items from Board, Build Committee and Operations meetings, grouped by the meeting they came from, with Slack reminders.
 • The Board Room for confidential items and the Board's channel (Board and lead mentors only).
-• Timeline: the season's goals and the steps to get there, in date order: what's on now, what's next and what needs fixing.
+• Timeline: the season's goals and the steps to get there, in date order: what's on now, what's next and what needs fixing. Its next goal and steps are on Home too.
 • Analytics: attendance and where the work is.
 
 ALSO
