@@ -47,9 +47,9 @@ open SOR.xcodeproj
 
 ### TestFlight from GitHub
 
-`.github/workflows/ios.yml` builds the app on GitHub's Macs, so a release doesn't need yours. Every push is compiled and checked. A push to `main` also builds the App Store version, waits for an approval, then uploads it to TestFlight.
+`.github/workflows/ios.yml` builds the app on GitHub's Macs, so a release doesn't need yours. Every push is compiled and checked. A push to `main` that changes the app also uploads it to TestFlight by itself once the checks pass, so only merge what testers should get.
 
-Once, on github.com: Settings › Environments › New environment, named `testflight`. Turn on Required reviewers (you), limit deployment branches to `main`, and add two environment secrets: `ASC_KEY_ID` (the key's 10 characters) and `ASC_KEY` (all the text in its `.p8` file). The key is a Team Key from App Store Connect › Users and Access › Integrations, with the Admin role: Apple needs that to sign in the cloud. This repo is public, so the key only ever goes there.
+Once, on github.com: Settings › Environments › New environment, named `testflight`. Limit deployment branches to `main`, leave Required reviewers off (on, every upload waits for an approval), and add two environment secrets: `ASC_KEY_ID` (the key's 10 characters) and `ASC_KEY` (all the text in its `.p8` file). The key is a Team Key from App Store Connect › Users and Access › Integrations, with the Admin role: Apple needs that to sign in the cloud. This repo is public, so the key only ever goes there.
 
 ## Push, links, check-in, widget
 

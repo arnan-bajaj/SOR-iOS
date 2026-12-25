@@ -1,7 +1,7 @@
 # Builds the iPhone app on GitHub's Macs.
 # - Any branch: does it compile, and does the Timeline still match the website? No keys involved.
-# - main: also builds the App Store version and uploads it to TestFlight, once someone approves it (the "testflight"
-#   environment in the repo's settings, which is also where the App Store Connect key is). See README, "TestFlight from GitHub".
+# - main: also builds the App Store version and uploads it to TestFlight. The App Store Connect key is in the "testflight"
+#   environment in the repo's settings. See README, "TestFlight from GitHub".
 name: iPhone app
 on:
   push:
