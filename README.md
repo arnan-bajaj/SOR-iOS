@@ -45,6 +45,12 @@ open SOR.xcodeproj
 - `tools/plan-test/run.sh`: checks the Timeline's plan (`SeasonPlan.swift`) against the website's own answers. Run it after changing either.
 - `tools/make-icon.swift`: draws the app icon (`swift tools/make-icon.swift out.png`).
 
+### TestFlight from GitHub
+
+`.github/workflows/ios.yml` builds the app on GitHub's Macs, so a release doesn't need yours. Every push is compiled and checked. A push to `main` also builds the App Store version, waits for an approval, then uploads it to TestFlight.
+
+Once, on github.com: Settings › Environments › New environment, named `testflight`. Turn on Required reviewers (you), limit deployment branches to `main`, and add two environment secrets: `ASC_KEY_ID` (the key's 10 characters) and `ASC_KEY` (all the text in its `.p8` file). The key is a Team Key from App Store Connect › Users and Access › Integrations, with the Admin role: Apple needs that to sign in the cloud. This repo is public, so the key only ever goes there.
+
 ## Push, links, check-in, widget
 
 - Push: the app saves each phone's FCM token to `pushTokens/{token}` (rules: you write your own, nobody reads). The Slack bot sends them (`slack-bot/lib/push.mjs` on the `slack-bot-server` branch). What people turned off: `users/{uid}.push.<kind>`; kinds match `PushKind`. Apple needs the team's APNs key uploaded in Firebase › Project settings › Cloud Messaging.

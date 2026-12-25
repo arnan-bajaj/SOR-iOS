@@ -1,0 +1,58 @@
+# Builds the iPhone app on GitHub's Macs.
+# - Any branch: does it compile, and does the Timeline still match the website? No keys involved.
+# - main: also builds the App Store version and uploads it to TestFlight, once someone approves it (the "testflight"
+#   environment in the repo's settings, which is also where the App Store Connect key is). See README, "TestFlight from GitHub".
+name: iPhone app
+on:
+  push:
+    paths: [SOR/**, SORWidget/**, tools/ci/**, tools/plan-test/**, project.yml, Config.xcconfig, ExportOptions.plist, .github/workflows/ios.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check (${{ matrix.build }})
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [debug, release]
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - name: Timeline plan matches the website
+        if: matrix.build == 'debug'
+        run: ./tools/plan-test/run.sh
+      - run: brew install xcodegen
+      - name: Build for the Simulator
+        if: matrix.build == 'debug'
+        run: |
+          xcodegen generate
+          ./tools/ci/xcodebuild.sh -project SOR.xcodeproj -scheme SOR -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Build the App Store version, unsigned
+        if: matrix.build == 'release'
+        run: ./tools/ci/archive.sh 1
+
+  testflight:
+    name: TestFlight
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: testflight
+    concurrency: testflight
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: brew install xcodegen
+      - name: Build
+        run: ./tools/ci/archive.sh "$(TZ=America/Los_Angeles date +%Y%m%d%H%M)" # the same numbers as release.sh
+      - name: Sign and upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_KEY" ] || { echo "::error::Add ASC_KEY_ID and ASC_KEY to the testflight environment (README, TestFlight from GitHub)"; exit 1; }
+          ./tools/ci/upload.sh
