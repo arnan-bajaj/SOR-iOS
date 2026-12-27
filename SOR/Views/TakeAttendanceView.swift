@@ -67,8 +67,8 @@ private struct TakePage: View {
         let now = Date().timeIntervalSince1970 * 1000
         let current = shifts.first { $0.id == picked } ?? shifts.first { $0.start <= now } ?? shifts.first
         let students = model.attendanceStudents
-        VStack(spacing: 10) {
-            VStack(spacing: 10) {
+        VStack(spacing: 8) {
+            VStack(spacing: 8) {
                 if let current { meetingBar(shifts, current, students) }
                 Picker("Filter", selection: $filter) { ForEach(Filter.allCases) { Text($0.rawValue).tag($0) } }
                     .pickerStyle(.segmented)
@@ -105,7 +105,7 @@ private struct TakePage: View {
                        sh.cancelled ? "Canceled" : !sh.counted ? "Not counted" : "", sh.online ? "Online: a third" : "", sh.weight > 1 ? "×\(Int(sh.weight))" : "",
                        here + away == 0 ? "Not taken" : "\(here) here" + (away > 0 ? " · \(away) absent" : "")]
             .filter { !$0.isEmpty }).joined(separator: " · ")
-        return HStack(spacing: 6) {
+        return HStack(spacing: 8) {
             Button { picked = shifts[i + 1].id } label: { Image(systemName: "chevron.left").frame(width: 36, height: 52) }
                 .disabled(i + 1 >= shifts.count).accessibilityLabel("Meeting before")
             Menu {
@@ -176,7 +176,7 @@ private struct ShiftBody: View {
     private var codeRow: some View {
         HStack {
             if let c = checkIn {
-                Text(c.code).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
+                Text(c.code).type(.figure)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Check-in code").font(.subheadline.weight(.semibold))
                     Text("Present until \(Date(timeIntervalSince1970: (shift.start + AppModel.partialAfterMin * 60_000) / 1000).formatted(date: .omitted, time: .shortened)), Partial after.")

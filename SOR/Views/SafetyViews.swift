@@ -153,7 +153,7 @@ struct ReportsView: View {
             }
             Text(r.reason).font(.headline)
             if !r.text.isEmpty {
-                Text(r.text).font(.subheadline).padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                Text(r.text).font(.subheadline).padding(8).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.row, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             Text("By \(r.authorName.isEmpty ? "someone" : r.authorName) · reported by \(r.reporterName.isEmpty ? "someone" : r.reporterName)")

@@ -1,7 +1,8 @@
 import SwiftUI
 
-// The look: the board's dark slate with soft colour pools drifting behind frosted glass, like the website.
-// Calm motion with a reduced-motion answer, tints and rings instead of coloured stripes, rounded numbers.
+// The look: the board's dark slate under one soft light, with frosted glass floating at three depths.
+// Everything sits on an 8-point grid (Space) and one type scale (TypeRole). Calm motion with a reduced-motion answer,
+// tints and rings instead of coloured stripes, rounded numbers.
 
 enum Brand {
     static let red = Color(red: 0.86, green: 0.13, blue: 0.16)
@@ -14,6 +15,54 @@ enum Brand {
     static func wash(_ c: Color) -> LinearGradient {
         LinearGradient(colors: [c.opacity(0.95), c.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
+}
+
+/// The 8-point grid. Gaps and padding are whole steps; `half` and `tight` are the only in-between sizes, for things
+/// that belong together (an icon and its label, a title and its subtitle).
+enum Space {
+    static let half: CGFloat = 4, s1: CGFloat = 8, tight: CGFloat = 12, s2: CGFloat = 16, s3: CGFloat = 24, s4: CGFloat = 32, s6: CGFloat = 48
+    /// The page's side margin
+    static let margin = s2
+}
+
+/// Corner radii: a card, and what sits inside one (card minus its inner step, so the curves stay parallel).
+enum Radius { static let card: CGFloat = 24, row: CGFloat = 16, inner: CGFloat = 8 }
+
+/// The type scale. Each step is one job, built on the system text styles, so it follows the phone's text size.
+/// Big text is tightened and small capitals are opened up. One `display` per screen: the thing that matters most.
+enum TypeRole {
+    case display    // 34 the one headline on a screen
+    case figure     // 28 a number that is the point of its card
+    case title      // 22 a section of the page
+    case heading    // 17 the name of a card or row
+    case detail     // 15 when, where, who
+    case label      // 12 a caption under a number
+    case eyebrow    // 12 caps above a title
+
+    var font: Font {
+        switch self {
+        case .display: .largeTitle.weight(.bold)
+        case .figure: .title.weight(.bold).monospacedDigit()
+        case .title: .title2.weight(.bold)
+        case .heading: .headline
+        case .detail: .subheadline
+        case .label: .caption.weight(.medium)
+        case .eyebrow: .caption.weight(.bold)
+        }
+    }
+    var tracking: CGFloat {
+        switch self {
+        case .display: -0.6
+        case .figure: -0.4
+        case .title: -0.3
+        case .eyebrow: 0.6
+        default: 0
+        }
+    }
+}
+
+extension View {
+    func type(_ r: TypeRole) -> some View { font(r.font).tracking(r.tracking).textCase(r == .eyebrow ? .uppercase : nil) }
 }
 
 /// The app's two looks (You › Appearance › Look, 2026-12-03): Glass, the default, with colour pools behind frosted
@@ -50,11 +99,12 @@ enum Look: String {
     }
 }
 
-/// Soft colour pools behind every page, drawn as plain radial gradients.
-/// They used to drift (a 20 fps animation of three big blurred circles). On 2026-11-24 that made the iPhone's
-/// display server (backboardd) grow to 3.5 GB in a few minutes until iOS killed it: the screen flashed white and
-/// showed a spinner. Blurs and endless animation on full-screen layers live in that shared process, so: no `.blur`,
-/// no TimelineView, nothing that redraws on its own.
+/// The light every page sits in: one key light falling from the top in the page's colour (on Home, the colour of the
+/// meeting that's on or next), and two weak bounces lower down so glass always has something to pick up.
+/// Plain gradients that never move. The colours used to drift (a 20 fps animation of three big blurred circles). On
+/// 2026-11-24 that made the iPhone's display server (backboardd) grow to 3.5 GB in a few minutes until iOS killed it:
+/// the screen flashed white and showed a spinner. Blurs and endless animation on full-screen layers live in that
+/// shared process, so: no `.blur`, no TimelineView, nothing that redraws on its own.
 struct AppBackground: View {
     @Environment(\.colorScheme) private var scheme
     var tint: Color = Brand.blue
@@ -62,27 +112,32 @@ struct AppBackground: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            let a = scheme == .dark ? 0.26 : 0.16
-            if Look.isMetal {
-                // Liquid metal: a soft light falling from the top onto pearl or graphite, nothing else
-                ZStack {
-                    Look.bg
-                    EllipticalGradient(colors: [Look.sheen, Look.sheen.opacity(0)], center: UnitPoint(x: 0.5, y: -0.08), startRadiusFraction: 0, endRadiusFraction: 0.62)
-                        .frame(width: w * 2.2, height: min(h, 560) * 1.4)
-                        .frame(width: w, height: h, alignment: .top)
-                        .offset(y: -min(h, 560) * 0.35)
-                }
-            } else {
+            let dark = scheme == .dark
             ZStack {
-                Color.page
-                RadialGradient(colors: [tint.opacity(a), .clear], center: UnitPoint(x: 0.12, y: 0.06), startRadius: 0, endRadius: w * 0.95)
-                RadialGradient(colors: [Brand.red.opacity(a * 0.8), .clear], center: UnitPoint(x: 1.0, y: 0.38), startRadius: 0, endRadius: w * 0.85)
-                RadialGradient(colors: [Brand.violet.opacity(a * 0.9), .clear], center: UnitPoint(x: 0.2, y: 0.92), startRadius: 0, endRadius: max(w, h) * 0.6)
+                if Look.isMetal {
+                    // Liquid metal: white light on pearl or graphite, with only a breath of the page's colour in it
+                    Look.bg
+                    keyLight(Look.sheen, 1, w, min(h, 560) * 0.9)
+                    keyLight(tint, dark ? 0.12 : 0.08, w, min(h, 560) * 0.7)
+                } else {
+                    Color.page
+                    keyLight(tint, dark ? 0.36 : 0.24, w, h * 0.6)
+                    RadialGradient(colors: [Brand.red.opacity(dark ? 0.15 : 0.09), .clear], center: UnitPoint(x: 1.05, y: 0.55), startRadius: 0, endRadius: w * 0.8)
+                    RadialGradient(colors: [Brand.violet.opacity(dark ? 0.2 : 0.12), .clear], center: UnitPoint(x: 0.1, y: 1.0), startRadius: 0, endRadius: max(w, h) * 0.5)
+                }
             }
-            }
+            .frame(width: w, height: h)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
+    }
+
+    /// A wide pool of light centred just above the screen, reaching `reach` points down it.
+    private func keyLight(_ c: Color, _ strength: Double, _ w: CGFloat, _ reach: CGFloat) -> some View {
+        EllipticalGradient(stops: [.init(color: c.opacity(strength), location: 0), .init(color: c.opacity(strength * 0.45), location: 0.45), .init(color: c.opacity(0), location: 1)],
+                           center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+            .frame(width: w * 2, height: reach * 2)
+            .position(x: w * 0.4, y: 0)
     }
 }
 
@@ -94,34 +149,50 @@ extension Color {
     })
 }
 
-/// Frosted glass with a hairline, for cards. Liquid Glass on iOS 26.
+/// How far a surface floats above the page. Depth is the hierarchy: most cards are `base`, a screen has at most one
+/// `raised` (the thing you came for), and anything inside a card is `sunken`, never a second sheet of glass.
+enum GlassLevel { case sunken, base, raised }
+
+/// Frosted glass with a lit top edge, for cards. Liquid Glass on iOS 26.
 struct GlassBackground: ViewModifier {
-    var radius: CGFloat = 20
+    var radius: CGFloat = Radius.card
     var tint: Color?
+    var level: GlassLevel = .base
     @Environment(\.colorScheme) private var scheme
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if Look.isMetal {
+        let dark = scheme == .dark, up = level == .raised
+        if level == .sunken {
+            content.background(shape.fill(Look.isMetal ? AnyShapeStyle(Look.surface3) : AnyShapeStyle((tint ?? .primary).opacity(tint == nil ? 0.07 : 0.16))))
+        } else if Look.isMetal {
             // Solid, with a 1px chrome edge, like the website's cards (no colour wash: colour lives in the text and dots)
             content
-                .background(shape.fill(Look.surface))
+                .background(shape.fill(up ? Look.surface2 : Look.surface))
                 .overlay(shape.strokeBorder(Look.chromeEdge(scheme), lineWidth: 1))
-                .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.06), radius: 1.5, y: 1)
+                .shadow(color: .black.opacity(dark ? 0.5 : up ? 0.14 : 0.06), radius: up ? 16 : 1.5, y: up ? 8 : 1)
         } else if #available(iOS 26.0, *) {
             content
-                .background(shape.fill(Color.row.opacity(0.55)))
-                .glassEffect(tint.map { .regular.tint($0.opacity(0.25)) } ?? .regular, in: shape)
+                .background(shape.fill(Color.row.opacity(up ? (dark ? 0.45 : 0.8) : 0.55).shadow(.drop(color: .black.opacity(up ? (dark ? 1 : 0.24) : 0), radius: 20, y: 12))))
+                .glassEffect(tint.map { .regular.tint($0.opacity(up ? 0.12 : 0.2)) } ?? .regular, in: shape)
+                .overlay(edge(shape, up))
         } else {
             content
-                .background(.ultraThinMaterial, in: shape)
+                .background(up ? .regularMaterial : .ultraThinMaterial, in: shape)
                 .background(shape.fill((tint ?? .clear).opacity(0.12)))
-                .overlay(shape.stroke(.white.opacity(0.08), lineWidth: 1))
+                .overlay(edge(shape, up))
+                .shadow(color: .black.opacity(up ? (dark ? 0.45 : 0.14) : 0), radius: 24, y: 12)
         }
+    }
+
+    /// Light catching the top edge, brighter the higher the glass floats
+    private func edge(_ shape: RoundedRectangle, _ up: Bool) -> some View {
+        shape.strokeBorder(LinearGradient(colors: [.white.opacity(up ? 0.4 : 0.16), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            .allowsHitTesting(false)
     }
 }
 
 extension View {
-    func glass(_ radius: CGFloat = 20, tint: Color? = nil) -> some View { modifier(GlassBackground(radius: radius, tint: tint)) }
+    func glass(_ radius: CGFloat = Radius.card, tint: Color? = nil, level: GlassLevel = .base) -> some View { modifier(GlassBackground(radius: radius, tint: tint, level: level)) }
     func appBackground(_ tint: Color = Brand.blue) -> some View { background(AppBackground(tint: tint)) }
 }
 
@@ -163,30 +234,38 @@ struct IconTile: View {
     }
 }
 
-/// A number with a label, for the stat row on Home and Analytics.
+/// A number that's the point of its card: `figure` type, or moving metal cut to the shape of the digits.
+struct Figure: View {
+    let value: String
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let text = Text(value).type(.figure).lineLimit(1).minimumScaleFactor(0.6)
+        if Look.isMetal {
+            text.contentTransition(.numericText())
+                .foregroundStyle(.clear)
+                .overlay { LiquidMetalFill(speed: 0.8).colorMultiply(scheme == .dark ? .white : Color(white: 0.45)).mask { text } }
+                .shadow(color: .black.opacity(scheme == .dark ? 0.6 : 0.15), radius: 1, y: 1)
+        } else {
+            text.contentTransition(.numericText())
+        }
+    }
+}
+
+/// A number with a label, for the stat rows on Analytics.
 struct StatTile: View {
     let value: String
     let label: String
     let systemImage: String
     let color: Color
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: systemImage).font(.system(size: 15, weight: .semibold)).foregroundStyle(color)
-            if Look.isMetal {
-                // Liquid metal numbers: the moving metal, cut to the shape of the digits
-                Text(value).font(.system(size: 30, weight: .heavy)).monospacedDigit().contentTransition(.numericText())
-                    .foregroundStyle(.clear)
-                    .overlay { LiquidMetalFill(speed: 0.8).colorMultiply(scheme == .dark ? .white : Color(white: 0.45)).mask { Text(value).font(.system(size: 30, weight: .heavy)).monospacedDigit() } }
-                    .shadow(color: .black.opacity(scheme == .dark ? 0.6 : 0.15), radius: 1, y: 1)
-            } else {
-                Text(value).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit().contentTransition(.numericText())
-            }
-            Text(label).font(.caption.weight(.medium)).foregroundStyle(.secondary).lineLimit(1)
+        VStack(alignment: .leading, spacing: Space.s1) {
+            Image(systemName: systemImage).font(.subheadline.weight(.semibold)).foregroundStyle(color)
+            Figure(value: value)
+            Text(label).type(.label).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .glass(18, tint: color)
+        .padding(Space.s2)
+        .glass(Radius.row, tint: color)
     }
 }
 
@@ -205,7 +284,7 @@ struct RowLabel: View {
     let systemImage: String
     let color: Color
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Space.tight) {
             if Look.isMetal {
                 // Like the website's You list: a plain line icon in the accent colour
                 Image(systemName: systemImage).font(.system(size: 17, weight: .regular)).symbolVariant(.none)

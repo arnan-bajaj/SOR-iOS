@@ -30,7 +30,7 @@ struct ActionItemsView: View {
                         .pickerStyle(.segmented)
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 6)
+                .padding(.horizontal, 16).padding(.bottom, 8)
             }
             if !boardRoom && track == .ops { AgendaDocsList(track: .ops) }
             else if boardRoom || part == .todos { itemList }
@@ -98,9 +98,9 @@ struct ActionItemRow: View {
             }
             .buttonStyle(.borderless) // its own tap, separate from opening the item
             .disabled(!model.canChange(item))
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(item.text).strikethrough(item.done).foregroundStyle(item.done ? .secondary : .primary)
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     if !item.ownerUids.isEmpty {
                         AvatarStack(ids: item.ownerUids, size: 18)
                         Text(item.ownerUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
@@ -188,10 +188,10 @@ struct ArchiveView: View {
             if model.archivedTasks.isEmpty { Text("Nothing archived this season.").foregroundStyle(.secondary) }
             ForEach(model.archivedTasks) { t in
                 HStack {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(t.title)
                         if let s = model.subteam(t.subteamId) {
-                            HStack(spacing: 5) { SubteamDot(color: s.color, size: 7); Text(s.name) }.font(.caption).foregroundStyle(.secondary)
+                            HStack(spacing: 4) { SubteamDot(color: s.color, size: 7); Text(s.name) }.font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     Spacer()

@@ -9,7 +9,7 @@ struct BoardRoomView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Picker("Part", selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
                 Label("Only the Board and lead mentors can see this.", systemImage: "lock.fill").font(.caption).foregroundStyle(.secondary)
             }
@@ -38,10 +38,10 @@ private struct BoardChannelView: View {
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
+                    LazyVStack(alignment: .leading, spacing: 8) {
                         seasonCard
                         if !model.loaded.contains("boardChannel") && !model.demo { SkeletonRows(count: 4) }
-                        else if model.boardChannel.isEmpty { Text("No messages yet.").foregroundStyle(.secondary).padding(.top, 20) }
+                        else if model.boardChannel.isEmpty { Text("No messages yet.").foregroundStyle(.secondary).padding(.top, 24) }
                         ForEach(model.boardChannel.filter { !model.isBlocked($0.authorId) }) { m in message(m).id(m.id) }
                     }
                     .padding(.horizontal, 16).padding(.bottom, 12)
@@ -51,9 +51,9 @@ private struct BoardChannelView: View {
             }
             .sheet(item: $reporting) { ReportSheet(target: $0) }
             if model.isBoardMember {
-                HStack(alignment: .bottom, spacing: 10) {
+                HStack(alignment: .bottom, spacing: 8) {
                     TextField("Message the Board", text: $text, axis: .vertical).lineLimit(1...5).focused($typing)
-                        .padding(.horizontal, 14).padding(.vertical, 10).glass(20)
+                        .padding(.horizontal, 16).padding(.vertical, 8).glass(24)
                     Button {
                         let t = text; text = ""
                         Task { await model.postToBoard(t) }
@@ -82,24 +82,24 @@ private struct BoardChannelView: View {
                     } message: { Text("Everyone switches right away. Days from today on belong to the new season. It can be undone.") }
             }
         }
-        .padding(12).glass(18, tint: Brand.violet)
+        .padding(12).glass(16, tint: Brand.violet)
     }
 
     @ViewBuilder private func message(_ m: ChannelMessage) -> some View {
         if m.kind == "season" {
             Label(m.text, systemImage: "calendar.badge.clock").font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity).padding(.vertical, 6)
+                .frame(maxWidth: .infinity).padding(.vertical, 8)
         } else {
             let mine = m.authorId == model.uid
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
                 if !mine { PersonAvatar(id: m.authorId, size: 30) } else { Spacer(minLength: 40) }
-                VStack(alignment: mine ? .trailing : .leading, spacing: 3) {
-                    HStack(spacing: 6) {
+                VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
+                    HStack(spacing: 8) {
                         if !mine { Text(model.person(m.authorId)?.name ?? m.authorName).font(.caption.weight(.semibold)) }
                         Text(Date(timeIntervalSince1970: m.createdAt / 1000), format: .dateTime.month(.abbreviated).day().hour().minute()).font(.caption2).foregroundStyle(.secondary)
                     }
                     Text(m.text).textSelection(.enabled)
-                        .padding(.horizontal, 12).padding(.vertical, 9)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
                         .background(mine ? AnyShapeStyle(Brand.wash(Brand.blue)) : AnyShapeStyle(Color.row), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .foregroundStyle(mine ? .white : .primary)
                 }
@@ -120,9 +120,9 @@ struct AgendaDocsList: View {
     var body: some View {
         let d = model.docs(for: track)
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 10) {
+            LazyVStack(alignment: .leading, spacing: 8) {
                 if d.agendas.isEmpty && d.google.isEmpty {
-                    Text("No agendas yet. Start one on the website, or with /agenda in Slack.").foregroundStyle(.secondary).padding(.top, 20)
+                    Text("No agendas yet. Start one on the website, or with /agenda in Slack.").foregroundStyle(.secondary).padding(.top, 24)
                 }
                 ForEach(d.google) { g in
                     if let url = URL(string: g.url) {

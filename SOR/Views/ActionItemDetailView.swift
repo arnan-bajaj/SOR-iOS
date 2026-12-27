@@ -210,7 +210,7 @@ struct TeamRemindersView: View {
     private func reminderRow(_ r: TeamReminder) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(r.text)
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Image(systemName: r.sent ? "checkmark.circle.fill" : "clock")
                 Text(Date(timeIntervalSince1970: r.sendAt / 1000).formatted(.dateTime.weekday(.abbreviated).month().day().hour().minute()))
                 if let p = model.person(r.createdBy) { Text("· \(p.firstName)") }

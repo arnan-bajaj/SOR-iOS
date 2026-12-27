@@ -63,8 +63,8 @@ struct HelperView: View {
 
     /// Before the first message: what goes to Google, and a clear yes or no. Short enough to fit the half-height sheet.
     private var consent: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 IconTile(systemImage: "sparkles", color: Brand.violet, size: 30)
                 Text("Before you use the helper").font(.headline)
             }
@@ -83,13 +83,13 @@ struct HelperView: View {
             }
             .padding(.top, 2)
         }
-        .padding(14)
-        .glass(20, tint: Brand.violet)
+        .padding(16)
+        .glass(24, tint: Brand.violet)
     }
 
     private var intro: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 IconTile(systemImage: "sparkles", color: Brand.violet, size: 34)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Ask about the board").font(.headline)
@@ -105,15 +105,15 @@ struct HelperView: View {
                         Button {
                             if s.hasSuffix("…") { text = String(s.dropLast()); typing = true } else { helper.send(s) }
                         } label: {
-                            Text(s).font(.subheadline).padding(.horizontal, 12).padding(.vertical, 7).glass(16, tint: Brand.violet)
+                            Text(s).font(.subheadline).padding(.horizontal, 12).padding(.vertical, 8).glass(16, tint: Brand.violet)
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
         }
-        .padding(14)
-        .glass(20)
+        .padding(16)
+        .glass(24)
     }
 
     @ViewBuilder private func row(_ item: Helper.Item) -> some View {
@@ -121,16 +121,16 @@ struct HelperView: View {
         case .you(_, let t):
             HStack {
                 Spacer(minLength: 50)
-                Text(t).padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(Brand.wash(Brand.blue), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                Text(t).padding(.horizontal, 16).padding(.vertical, 8)
+                    .background(Brand.wash(Brand.blue), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .foregroundStyle(.white)
             }
         case .it(_, let t):
             HStack {
                 Text((try? AttributedString(markdown: t, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(t))
                     .textSelection(.enabled)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .glass(18)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .glass(16)
                 Spacer(minLength: 40)
             }
         case .note(_, let t):
@@ -166,16 +166,16 @@ struct HelperView: View {
             case .failed(let msg): Label(msg, systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(.orange)
             }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glass(18, tint: Brand.violet)
+        .glass(16, tint: Brand.violet)
     }
 
     private var composer: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        HStack(alignment: .bottom, spacing: 8) {
             TextField(model.canEdit ? "Ask, or tell it what to do" : "Ask about the board", text: $text, axis: .vertical)
                 .lineLimit(1...5).focused($typing)
-                .padding(.horizontal, 14).padding(.vertical, 10).glass(20)
+                .padding(.horizontal, 16).padding(.vertical, 8).glass(24)
                 .onSubmit(send)
             Button(action: send) { Image(systemName: "arrow.up.circle.fill").font(.system(size: 34)).symbolRenderingMode(.hierarchical).foregroundStyle(Brand.violet) }
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -205,7 +205,7 @@ struct HelperButton: View {
                 Image(systemName: "sparkles").font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Brand.violet)
                     .frame(width: 40, height: 40)
-                    .glass(20, tint: Brand.violet)
+                    .glass(24, tint: Brand.violet)
             }
         }
         .accessibilityLabel("Helper")

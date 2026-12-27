@@ -40,7 +40,7 @@ struct TaskDetailView: View {
                     .disabled(!edit)
                     .onSubmit { saveTitle(t) }
                 if let s = model.subteam(t.subteamId) {
-                    HStack(spacing: 6) { SubteamDot(color: s.color); Text(s.name).foregroundStyle(.secondary) }.font(.subheadline)
+                    HStack(spacing: 8) { SubteamDot(color: s.color); Text(s.name).foregroundStyle(.secondary) }.font(.subheadline)
                 }
             }
             Section {
@@ -169,7 +169,7 @@ struct TaskDetailView: View {
                 let shown = comments.filter { !model.isBlocked($0.authorId) }
                 if shown.isEmpty { Text("No comments yet.").foregroundStyle(.secondary) }
                 ForEach(shown) { c in
-                    HStack(alignment: .top, spacing: 10) {
+                    HStack(alignment: .top, spacing: 8) {
                         PersonAvatar(id: c.authorId, size: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
@@ -386,7 +386,7 @@ struct TaskPicker: View {
                     Button {
                         if let i = selected.firstIndex(of: t.id) { selected.remove(at: i) } else { selected.append(t.id) }
                     } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 8) {
                             SubteamDot(color: model.subteam(t.subteamId)?.color ?? .gray)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(t.title).foregroundStyle(.primary)

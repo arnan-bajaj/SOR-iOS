@@ -12,7 +12,7 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             AppBackground()
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 16) {
                 ProgressView(value: Double(step + 1), total: 3).tint(.accentColor).padding(.top, 12)
                 Spacer()
                 switch step {
@@ -40,10 +40,10 @@ struct OnboardingView: View {
     }
 
     private func question(_ title: String, why: String? = nil, options: [(String, String)], pick: @escaping (String) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             Text(title).font(.largeTitle.weight(.bold))
             if let why { Text(why).foregroundStyle(.secondary) }
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 ForEach(options, id: \.0) { value, label in
                     Button { pick(value) } label: {
                         HStack {
@@ -51,8 +51,8 @@ struct OnboardingView: View {
                             Spacer()
                             if saving && step == 2 { ProgressView() } else { Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
                         }
-                        .padding(18)
-                        .glass(18)
+                        .padding(16)
+                        .glass(16)
                     }
                     .buttonStyle(.plain)
                     .disabled(saving)

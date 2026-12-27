@@ -15,7 +15,7 @@ struct SignInView: View {
                 Spacer()
                 Image("Logo").resizable().scaledToFit().frame(width: 150, height: 150).clipShape(Circle())
                     .shadow(color: .black.opacity(0.3), radius: 20, y: 8)
-                Text("SOR Team Board").font(.largeTitle.weight(.bold)).padding(.top, 28)
+                Text("SOR Team Board").type(.display).padding(.top, 32)
                 Text("Tasks, meetings and check-ins for FRC 6059 System Overload.")
                     .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 8).padding(.horizontal, 32)
                 Spacer()
@@ -26,11 +26,11 @@ struct SignInView: View {
                     busy = true
                     Task { await model.signIn(); busy = false }
                 } label: {
-                    let label = HStack(spacing: 10) {
+                    let label = HStack(spacing: 8) {
                         if busy { ProgressView().tint(Look.isMetal ? .white : .black) } else { GoogleMark() }
                         Text("Continue with Google").font(.headline)
                     }
-                    .frame(maxWidth: .infinity).frame(height: 54)
+                    .frame(maxWidth: .infinity).frame(height: 56)
                     if Look.isMetal {
                         label.liquidMetal()
                     } else {
@@ -41,17 +41,17 @@ struct SignInView: View {
                 .opacity(agreed ? 1 : 0.5)
                 .padding(.horizontal, 24)
                 Text("Use the Google account you use for the team. A Board member approves new people.")
-                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 14).padding(.horizontal, 32)
-                HStack(spacing: 18) {
+                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 16).padding(.horizontal, 32)
+                HStack(spacing: 16) {
                     Button("Other sign-in") { otherSignIn = true }.disabled(!agreed)
                     Button("Look around the demo") { model.startDemo() }
                 }
                 .font(.subheadline.weight(.semibold))
-                .padding(.top, 14)
+                .padding(.top, 16)
                 // Apple asks apps with posts and comments to have people agree to rules that ban objectionable content and abuse.
                 Text("By signing in you agree to the team's Community Rules: nothing offensive, abusive or private about others. The Board removes anything that breaks them and can remove the person.")
-                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 18).padding(.horizontal, 32)
-                HStack(spacing: 18) {
+                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 16).padding(.horizontal, 32)
+                HStack(spacing: 16) {
                     Button("Community Rules") { privacy = AppModel.site.appending(path: "support").appendingFragment("rules") }
                     Button("Privacy Policy") { privacy = AppModel.site.appending(path: "privacy") }
                 }
@@ -67,7 +67,7 @@ struct SignInView: View {
 private struct CheckToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
                     .font(.title3).foregroundStyle(configuration.isOn ? Color.accentColor : .secondary)
                 configuration.label.foregroundStyle(.primary)

@@ -165,26 +165,26 @@ struct BoardView: View {
                     Button {
                         withAnimation(.snappy) { columnId = c.id }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Text(c.name)
                             Text("\(tasks(in: c.id).count)").foregroundStyle(on ? .white.opacity(0.8) : .secondary).monospacedDigit()
                         }
                         .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .padding(.horizontal, 16).padding(.vertical, 8)
                         .foregroundStyle(on ? .white : statusColor(c.id))
                         .background(on ? statusColor(c.id) : Color.card, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 10)
+            .padding(.horizontal, 16).padding(.vertical, 8)
         }
     }
 
     private func columnList(_ c: BoardColumn) -> some View {
         let list = tasks(in: c.id)
         return ScrollView {
-            LazyVStack(spacing: 10) {
+            LazyVStack(spacing: 8) {
                 if !model.loaded.contains("tasks") { SkeletonRows() }
                 else if list.isEmpty {
                     Text(c.id == model.doneColumnId ? "Nothing finished yet." : "Nothing here.")
@@ -277,9 +277,9 @@ struct TaskRow: View {
                     Spacer(minLength: 8)
                     if !task.assigneeUids.isEmpty { AvatarStack(ids: task.assigneeUids) }
                 }
-                FlowLayout(spacing: 6, lineSpacing: 6) {
+                FlowLayout(spacing: 8, lineSpacing: 8) {
                     if showBoard, let s = model.subteam(task.subteamId) {
-                        HStack(spacing: 5) { SubteamDot(color: s.color, size: 7); Text(s.name) }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        HStack(spacing: 4) { SubteamDot(color: s.color, size: 7); Text(s.name) }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
                     }
                     if task.priority == .high || task.priority == .critical { Pill(text: task.priority.label, systemImage: "exclamationmark", tint: task.priority.tint) }
                     DuePill(iso: task.dueDate, done: done)
@@ -290,9 +290,9 @@ struct TaskRow: View {
                 }
             }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glass(18, tint: done ? nil : tint)
+        .glass(16, tint: done ? nil : tint)
         .contentShape(Rectangle())
     }
 }
