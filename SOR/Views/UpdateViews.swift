@@ -15,6 +15,7 @@ struct UpdateRequiredView: View {
                 Text(r.message.isEmpty ? "Please update the SOR Team Board to keep using it." : r.message)
                     .multilineTextAlignment(.center).foregroundStyle(.secondary)
                 Text("You have \(AppModel.appVersion). You need \(r.minIos) or newer.").font(.footnote).foregroundStyle(.secondary)
+                if !r.byName.isEmpty { Text("Update published by \(r.byName)").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
                 Button {
                     openURL(URL(string: r.iosUrl.isEmpty ? AppModel.appStoreURL : r.iosUrl) ?? AppModel.site)
                 } label: { Text("Update").frame(maxWidth: 240) }
