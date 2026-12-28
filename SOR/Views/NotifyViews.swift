@@ -43,7 +43,7 @@ struct SendNotificationView: View {
             if !model.broadcasts.isEmpty {
                 Section("Sent") {
                     ForEach(model.broadcasts) { b in
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 3) {
                             Text(b.title).font(.body.weight(.medium))
                             Text(b.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
                             Text("\(b.statusLabel) · \(b.byName) · \(Date(timeIntervalSince1970: b.at / 1000).formatted(.dateTime.month().day().hour().minute()))")

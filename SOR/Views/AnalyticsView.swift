@@ -13,7 +13,7 @@ struct AnalyticsView: View {
                 Picker("Show", selection: $tab) { ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
                 if tab == .students { students } else { tasks }
             }
-            .padding(.horizontal, 16).padding(.bottom, 32)
+            .padding(.horizontal, 16).padding(.bottom, 28)
         }
         .appBackground(Brand.teal)
         .navigationTitle("Analytics")
@@ -37,13 +37,13 @@ struct AnalyticsView: View {
         } else {
             let scores = rows.map(\.score.score)
             let avg = scores.reduce(0, +) / Double(scores.count)
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 StatTile(value: "\(rows.count)", label: "Students", systemImage: "person.3.fill", color: Brand.blue)
                 StatTile(value: avg.formatted(.number.precision(.fractionLength(1))), label: "Average score", systemImage: "chart.bar.fill", color: Brand.teal)
                 StatTile(value: "\(rows.map(\.score.unexcused).reduce(0, +))", label: "Unexcused", systemImage: "xmark.circle.fill", color: .red)
             }
             weekly
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("Scores").font(.headline)
                 // Plain rows, not Swift Charts: its name axis drew the names on top of the bars on a phone.
                 let top = Array(rows.prefix(15))
@@ -51,7 +51,7 @@ struct AnalyticsView: View {
                 VStack(spacing: 8) {
                     ForEach(top) { r in
                         let mine = r.uid == model.uid
-                        HStack(spacing: 8) {
+                        HStack(spacing: 10) {
                             Text(r.name.split(separator: " ").first.map(String.init) ?? r.name)
                                 .font(.caption.weight(mine ? .bold : .regular)).foregroundStyle(.secondary)
                                 .lineLimit(1).minimumScaleFactor(0.7).frame(width: 76, alignment: .leading)
@@ -68,7 +68,7 @@ struct AnalyticsView: View {
                 }
                 .padding(.top, 4)
             }
-            .padding(16).glass(24)
+            .padding(16).glass(22)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Leaderboard").font(.headline).padding(.bottom, 8)
                 ForEach(rows) { r in
@@ -81,11 +81,11 @@ struct AnalyticsView: View {
                         if r.score.unexcused > 0 { Text("\(r.score.unexcused)A").font(.caption.weight(.semibold)).foregroundStyle(.red) }
                         Text(r.score.score.formatted(.number.precision(.fractionLength(0...2)))).font(.subheadline.weight(.semibold)).monospacedDigit()
                     }
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 7)
                     if r.id != rows.last?.id { Divider().opacity(0.4) }
                 }
             }
-            .padding(16).glass(24)
+            .padding(16).glass(22)
             Text("Present counts 1, Partial ½, online a third; only counted meetings score, and the Board isn't ranked. The full grid and roster are on Meetings › Attendance.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
@@ -100,7 +100,7 @@ struct AnalyticsView: View {
             return cal.date(from: cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: d)) ?? d
         }
         let points = byWeek.map { (week: $0.key, count: $0.value.count) }.sorted { $0.week < $1.week }.suffix(12)
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 10) {
             Text("Check-ins by week").font(.headline)
             Chart(Array(points), id: \.week) { p in
                 AreaMark(x: .value("Week", p.week, unit: .weekOfYear), y: .value("Check-ins", p.count))
@@ -112,7 +112,7 @@ struct AnalyticsView: View {
             }
             .frame(height: 160)
         }
-        .padding(16).glass(24)
+        .padding(16).glass(22)
     }
 
     // MARK: Tasks
@@ -123,12 +123,12 @@ struct AnalyticsView: View {
         let overdue = open.filter { !$0.effectiveDue.isEmpty && $0.effectiveDue < Day.iso() }
         let fortnight = Date().addingTimeInterval(-14 * 86400).timeIntervalSince1970 * 1000
         let recentlyDone = all.filter { model.isDone($0) && $0.updatedAt > fortnight }
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             StatTile(value: "\(open.count)", label: "Open", systemImage: "circle.dashed", color: Brand.blue)
             StatTile(value: "\(overdue.count)", label: "Overdue", systemImage: "exclamationmark.triangle.fill", color: overdue.isEmpty ? .secondary : .red)
             StatTile(value: "\(recentlyDone.count)", label: "Done, 2 weeks", systemImage: "checkmark.circle.fill", color: .green)
         }
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Text("By board").font(.headline)
             // Plain rows with stacked segments (not Swift Charts, whose axis labels landed on the bars on a phone)
             let colors: [String: Color] = ["todo": Brand.blue, "doing": Brand.amber, "done": .green, "grants": Brand.violet]
@@ -139,7 +139,7 @@ struct AnalyticsView: View {
             VStack(spacing: 8) {
                 ForEach(rowsByBoard, id: \.0.id) { b, parts in
                     let total = parts.reduce(0) { $0 + $1.1 }
-                    HStack(spacing: 8) {
+                    HStack(spacing: 10) {
                         Text(b.name).font(.caption).foregroundStyle(.secondary)
                             .lineLimit(1).minimumScaleFactor(0.7).frame(width: 96, alignment: .leading)
                         GeometryReader { g in
@@ -155,16 +155,16 @@ struct AnalyticsView: View {
                         Text("\(total)").font(.caption.weight(.semibold)).monospacedDigit().frame(width: 28, alignment: .trailing)
                     }
                 }
-                HStack(spacing: 16) {
+                HStack(spacing: 14) {
                     ForEach([("To Do", Brand.blue), ("In Progress", Brand.amber), ("Done", Color.green)]
                             + (rowsByBoard.contains { $0.1.contains { $0.0.id == "grants" } } ? [("Grants", Brand.violet)] : []), id: \.0) { name, color in
-                        HStack(spacing: 4) { Circle().fill(color).frame(width: 8, height: 8); Text(name) }
+                        HStack(spacing: 5) { Circle().fill(color).frame(width: 8, height: 8); Text(name) }
                     }
                 }
                 .font(.caption2).foregroundStyle(.secondary).padding(.top, 4)
             }
         }
-        .padding(16).glass(24)
+        .padding(16).glass(22)
         let owners = Dictionary(grouping: open.flatMap { t in t.assigneeUids.map { ($0, t) } }, by: \.0).mapValues(\.count)
             .sorted { $0.value > $1.value }.prefix(10)
         if !owners.isEmpty {
@@ -177,10 +177,10 @@ struct AnalyticsView: View {
                         Spacer()
                         Text("\(n) open").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 6)
                 }
             }
-            .padding(16).glass(24)
+            .padding(16).glass(22)
         }
     }
 }
@@ -202,7 +202,7 @@ struct HelperChatsView: View {
                 ForEach(days.keys.sorted(by: >), id: \.self) { day in
                     Section(Day.date(day)?.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()) ?? day) {
                         ForEach(days[day]!) { e in
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     Text(e.name.isEmpty ? "Someone" : e.name).font(.subheadline.weight(.semibold))
                                     Text(Date(timeIntervalSince1970: e.at / 1000), format: .dateTime.hour().minute()).font(.caption).foregroundStyle(.secondary)

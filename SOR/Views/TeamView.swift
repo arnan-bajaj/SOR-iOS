@@ -17,7 +17,7 @@ struct TeamView: View {
             if model.isAdmin && !model.pendingPeople.isEmpty {
                 Section("Waiting for approval") {
                     ForEach(model.pendingPeople) { p in
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 12) {
                                 Avatar(name: p.name, photoURL: p.photoURL, size: 40)
                                 VStack(alignment: .leading, spacing: 2) {

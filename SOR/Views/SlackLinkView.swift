@@ -15,12 +15,12 @@ struct SlackLinkView: View {
         ZStack {
             AppBackground()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 18) {
                     Image("Logo").resizable().scaledToFit().frame(width: 72, height: 72).clipShape(Circle()).padding(.top, 40)
                     Text("Link your Slack account").font(.title.weight(.bold)).multilineTextAlignment(.center)
                     Text("Students sign up for meetings in Slack: react to the week's post in #meeting-signups with a meeting's emoji and it shows up here. For Slack to work, the board needs to know which Slack account is yours.")
                         .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 6) {
                         Text("1. Open Slack and go to any channel, or a message to **@Team Board**.")
                         Text("2. Send this:")
                     }
@@ -38,12 +38,12 @@ struct SlackLinkView: View {
                             UIPasteboard.general.string = command
                             model.toast = "Copied. Paste it in Slack and send."
                         } label: {
-                            HStack(spacing: 8) {
+                            HStack(spacing: 10) {
                                 Text(command).font(.system(.headline, design: .monospaced))
                                 Image(systemName: "doc.on.doc").foregroundStyle(Color.accentColor)
                             }
                             .frame(maxWidth: .infinity, minHeight: 54)
-                            .glass(16)
+                            .glass(14)
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Copies it")
@@ -56,7 +56,7 @@ struct SlackLinkView: View {
                         HStack(spacing: 8) { ProgressView(); Text("Making your code…") }.font(.footnote).foregroundStyle(.secondary)
                     }
 
-                    VStack(spacing: 8) {
+                    VStack(spacing: 6) {
                         HStack(spacing: 4) {
                             Text("Codes last 15 minutes.")
                             if !code.isEmpty && !expired && !failed { Button("New code") { makeCode() }.font(.caption) }

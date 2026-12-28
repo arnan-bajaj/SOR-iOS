@@ -72,7 +72,7 @@ struct Pill: View {
             Text(text)
         }
         .font(.caption.weight(.medium))
-        .padding(.horizontal, Space.s1).padding(.vertical, Space.half)
+        .padding(.horizontal, 8).padding(.vertical, 3)
         .foregroundStyle(tint)
         .background(tint.opacity(0.14), in: Capsule())
     }
@@ -99,20 +99,19 @@ struct SubteamDot: View {
 
 /// A rounded card on the page background.
 struct Card<Content: View>: View {
-    var level: GlassLevel = .base
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 12) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Space.s2)
-            .glass(level: level)
+            .padding(16)
+            .glass(22)
     }
 }
 
 struct SectionTitle: View {
     let text: String
     var body: some View {
-        Text(text).type(.title).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+        Text(text).font(.title3.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
     }
 }
 
@@ -120,9 +119,9 @@ struct SectionTitle: View {
 struct SkeletonRows: View {
     var count = 4
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             ForEach(0..<count, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card).frame(height: 64)
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.card).frame(height: 64)
             }
         }
         .redacted(reason: .placeholder)
@@ -151,7 +150,7 @@ struct ToastModifier: ViewModifier {
                     Text(t)
                         .font(.subheadline.weight(.medium))
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .padding(.horizontal, 18).padding(.vertical, 12)
                         .background(.regularMaterial, in: Capsule())
                         .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
                         .id(t)
@@ -164,7 +163,7 @@ struct ToastModifier: ViewModifier {
                         }
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 20)
             .padding(.bottom, keyboard ? 12 : 70)
             .animation(.spring(response: 0.4, dampingFraction: 0.85), value: model.toast)
             .animation(.spring(response: 0.4, dampingFraction: 0.9), value: keyboard)

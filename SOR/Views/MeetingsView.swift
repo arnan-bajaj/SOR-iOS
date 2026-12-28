@@ -70,10 +70,10 @@ struct CalendarPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 monthGrid
                 let list = model.events.filter { $0.dayKey == selected || ($0.allDay && covers($0, selected)) }
-                Text(dayHeading(selected)).type(.heading).padding(.top, Space.s1)
+                Text(dayHeading(selected)).font(.headline).padding(.top, 4)
                 if !model.loaded.contains("calendar") { SkeletonRows(count: 2) }
                 else if list.isEmpty { Text("Nothing on the calendar.").foregroundStyle(.secondary) }
                 ForEach(list) { e in
@@ -107,14 +107,14 @@ struct CalendarPage: View {
         let byDay = Dictionary(grouping: model.events, by: \.dayKey)
         let symbols = cal.veryShortStandaloneWeekdaySymbols
         let ordered = Array(symbols[(cal.firstWeekday - 1)...] + symbols[..<(cal.firstWeekday - 1)])
-        return Card(level: .raised) {
+        return Card {
             HStack {
-                Text(first.formatted(.dateTime.month(.wide).year())).type(.title)
+                Text(first.formatted(.dateTime.month(.wide).year())).font(.title3.weight(.semibold))
                 Spacer()
                 Button { shift(-1) } label: { Image(systemName: "chevron.left") }.padding(.horizontal, 8)
                 Button { shift(1) } label: { Image(systemName: "chevron.right") }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
                 // The three loops share one grid, so their ids must not overlap (equal ids hid days 1–6)
                 ForEach(0..<7, id: \.self) { i in Text(ordered[i]).font(.caption2.weight(.semibold)).foregroundStyle(.secondary) }
                 ForEach((0..<lead).map { "blank\($0)" }, id: \.self) { _ in Color.clear.frame(height: 40) }
@@ -125,7 +125,7 @@ struct CalendarPage: View {
                     let evs = byDay[iso] ?? []
                     let isSel = iso == selected, isToday = iso == Day.iso()
                     Button { selected = iso } label: {
-                        VStack(spacing: 4) {
+                        VStack(spacing: 3) {
                             Text("\(d)").font(.callout.weight(isToday || isSel ? .bold : .regular)).monospacedDigit()
                                 .foregroundStyle(isSel ? .white : isToday ? Color.accentColor : .primary)
                             HStack(spacing: 2) {
@@ -133,8 +133,8 @@ struct CalendarPage: View {
                             }
                             .frame(height: 4)
                         }
-                        .font(.headline).frame(maxWidth: .infinity).frame(height: 40)
-                        .background(isSel ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .frame(maxWidth: .infinity).frame(height: 40)
+                        .background(isSel ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -168,7 +168,7 @@ struct SignupsPage: View {
     var body: some View {
         let shifts = model.upcomingShifts(weeks: weeks)
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 8) {
+            LazyVStack(alignment: .leading, spacing: 10) {
                 Text(model.signsUpInApp ? "Parents and mentors sign up on the volunteer sheet. Tap a meeting to open it, and see if it has enough adults."
                                         : "Students sign up in Slack: react to the week's post in #meeting-signups. It shows up here right away.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -177,7 +177,7 @@ struct SignupsPage: View {
                     Button { if let e = sh.event { open = e } } label: { SignupRow(shift: sh) }.buttonStyle(.plain)
                 }
                 if model.loaded.contains("calendar") {
-                    Button("Show more") { weeks += 4 }.frame(maxWidth: .infinity).padding(.top, 8)
+                    Button("Show more") { weeks += 4 }.frame(maxWidth: .infinity).padding(.top, 6)
                 }
             }
             .padding(.horizontal, 16).padding(.bottom, 24)
@@ -228,10 +228,10 @@ struct AttendancePage: View {
         let s = model.myScore
         let marks = model.mySeasonMarks
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Card(level: .raised) {
-                    Text("Your score · \(model.currentSeason.name)").type(.eyebrow).foregroundStyle(.secondary)
-                    Text(s.score.formatted(.number.precision(.fractionLength(0...2)))).type(.display).monospacedDigit()
+            VStack(alignment: .leading, spacing: 14) {
+                Card {
+                    Text("Your score · \(model.currentSeason.name)").font(.caption.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
+                    Text(s.score.formatted(.number.precision(.fractionLength(0...2)))).font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
                     HStack(spacing: 8) {
                         Pill(text: "\(s.present) present", tint: .green)
                         if s.partial > 0 { Pill(text: "\(s.partial) partial", tint: .yellow) }
@@ -243,12 +243,12 @@ struct AttendancePage: View {
                     if Look.isMetal {
                         Button { checkingIn = true } label: {
                             Label("Check in", systemImage: "qrcode.viewfinder").font(.body.weight(.semibold))
-                                .frame(maxWidth: .infinity).frame(height: 48).liquidMetal()
+                                .frame(maxWidth: .infinity).frame(height: 46).liquidMetal()
                         }
                         .buttonStyle(MetalPressStyle())
                     } else {
                         Button { checkingIn = true } label: {
-                            Label("Check in", systemImage: "qrcode.viewfinder").font(.headline).frame(maxWidth: .infinity).frame(height: 40)
+                            Label("Check in", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity).frame(height: 40)
                         }
                         .buttonStyle(.borderedProminent)
                         .buttonBorderShape(.roundedRectangle(radius: 12))
@@ -310,14 +310,14 @@ struct AgendasPage: View {
     private var hangar: some View {
         let list = model.seasonAgendas
         return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 8) {
+            LazyVStack(alignment: .leading, spacing: 10) {
                 Text("What's planned for each hangar meeting. Agendas are written in Slack (#meeting-agendas) and copied here.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if !model.loaded.contains("agendas") && !model.demo { SkeletonRows(count: 4) }
-                else if list.isEmpty { Text("No agendas yet this season.").foregroundStyle(.secondary).padding(.top, 24) }
+                else if list.isEmpty { Text("No agendas yet this season.").foregroundStyle(.secondary).padding(.top, 20) }
                 ForEach(list) { a in
                     NavigationLink(value: a) {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 6) {
                             Text(a.title).font(.body.weight(.medium)).foregroundStyle(.primary)
                             FlowLayout(spacing: 8, lineSpacing: 2) {
                                 Text(Day.pretty(a.date))
@@ -364,7 +364,7 @@ struct AgendaDetailView: View {
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text(agenda.title).font(.title2.weight(.bold))
                     Text([Day.pretty(agenda.date), agenda.authorName].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(.secondary)
                 }
@@ -394,17 +394,19 @@ struct MeetingRow: View {
 
     var body: some View {
         let cancelled = model.isCancelled(event)
-        HStack(spacing: 16) {
+        HStack(spacing: 14) {
             VStack(spacing: 0) {
                 Text(event.startDate.formatted(.dateTime.month(.abbreviated))).font(.caption2.weight(.semibold)).foregroundStyle(kindColor(event)).textCase(.uppercase)
                 Text(event.startDate.formatted(.dateTime.day())).font(.title3.weight(.bold)).monospacedDigit()
             }
             .frame(width: 44, height: 48)
-            .background(kindColor(event).opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            VStack(alignment: .leading, spacing: 4) {
+            .background(kindColor(event).opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
                 Text(event.title).font(.body.weight(.medium)).strikethrough(cancelled).lineLimit(2)
-                // One line of text, so a narrow row wraps between words instead of splitting the time
-                Text([event.whenLabel, event.place.isEmpty ? event.service : event.shortPlace].filter { !$0.isEmpty }.joined(separator: " · "))
+                HStack(spacing: 6) {
+                    Text(event.whenLabel)
+                    if !event.place.isEmpty { Text("·"); Text(event.shortPlace).lineLimit(1) } else if !event.service.isEmpty { Text("·"); Text(event.service) }
+                }
                 .font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -431,7 +433,7 @@ struct MeetingDetailView: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 6) {
                         Text(event.title).font(.title2.weight(.bold))
                         Text(event.allDay ? event.whenLabel : "\(event.startDate.formatted(.dateTime.weekday(.wide).month().day())) · \(event.whenLabel)")
                             .foregroundStyle(.secondary)
@@ -491,7 +493,7 @@ struct MeetingDetailView: View {
         if !rows.isEmpty {
             Section("\(title) · \(rows.count)") {
                 ForEach(rows) { s in
-                    HStack(spacing: 8) {
+                    HStack(spacing: 10) {
                         PersonAvatar(id: s.uid, size: 28)
                         Text(model.person(s.uid)?.name ?? s.name)
                         if s.femaleAdult { Text("F").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }

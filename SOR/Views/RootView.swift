@@ -35,7 +35,7 @@ struct LaunchView: View {
     var body: some View {
         ZStack {
             AppBackground()
-            VStack(spacing: 16) {
+            VStack(spacing: 18) {
                 Image("Logo").resizable().scaledToFit().frame(width: 120, height: 120).clipShape(Circle())
                 ProgressView()
             }

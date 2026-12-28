@@ -20,17 +20,17 @@ struct YouView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(model.profile?.name ?? "").font(.title3.weight(.semibold))
                             Text(model.authEmail).font(.subheadline).foregroundStyle(.secondary)
-                            HStack(spacing: 8) {
+                            HStack(spacing: 6) {
                                 Pill(text: model.role.label, tint: .accentColor)
                                 if let p = model.profile, !p.memberType.isEmpty { Pill(text: p.memberTypeLabel) }
                             }
                         }
                     }
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 6)
                     if let ids = model.profile?.subteamIds, !ids.isEmpty {
                         FlowLayout(spacing: 12) {
                             ForEach(ids.compactMap { model.subteam($0) }) { s in
-                                HStack(spacing: 4) { SubteamDot(color: s.color, size: 8); Text(s.name) }.font(.subheadline)
+                                HStack(spacing: 5) { SubteamDot(color: s.color, size: 8); Text(s.name) }.font(.subheadline)
                             }
                         }
                     }
@@ -62,7 +62,7 @@ struct YouView: View {
                                     Spacer()
                                     if model.wrappedRelease(s) == .soFar {
                                         Text("So far").font(.caption.weight(.semibold)).foregroundStyle(Brand.amber)
-                                            .padding(.horizontal, 8).padding(.vertical, 4).background(Brand.amber.opacity(0.15), in: Capsule())
+                                            .padding(.horizontal, 8).padding(.vertical, 3).background(Brand.amber.opacity(0.15), in: Capsule())
                                     }
                                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                                 }
@@ -97,7 +97,7 @@ struct YouView: View {
                             if model.isAdmin && !model.pendingPeople.isEmpty {
                                 Spacer()
                                 Text("\(model.pendingPeople.count) waiting").font(.caption.weight(.semibold)).foregroundStyle(.white)
-                                    .padding(.horizontal, 8).padding(.vertical, 4).background(.red, in: Capsule())
+                                    .padding(.horizontal, 8).padding(.vertical, 3).background(.red, in: Capsule())
                             }
                         }
                     }
@@ -116,7 +116,7 @@ struct YouView: View {
                                 if !model.openReports.isEmpty {
                                     Spacer()
                                     Text("\(model.openReports.count) open").font(.caption.weight(.semibold)).foregroundStyle(.white)
-                                        .padding(.horizontal, 8).padding(.vertical, 4).background(.orange, in: Capsule())
+                                        .padding(.horizontal, 8).padding(.vertical, 3).background(.orange, in: Capsule())
                                 }
                             }
                         }

@@ -9,7 +9,7 @@ struct UpdateRequiredView: View {
         let r = model.updateRequest
         ZStack {
             AppBackground()
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 Image(systemName: "arrow.down.app.fill").font(.system(size: 52)).foregroundStyle(Brand.blue)
                 Text("Update required").font(.title2.bold())
                 Text(r.message.isEmpty ? "Please update the SOR Team Board to keep using it." : r.message)
@@ -19,10 +19,10 @@ struct UpdateRequiredView: View {
                 Button {
                     openURL(URL(string: r.iosUrl.isEmpty ? AppModel.appStoreURL : r.iosUrl) ?? AppModel.site)
                 } label: { Text("Update").frame(maxWidth: 240) }
-                    .buttonStyle(.borderedProminent).controlSize(.large).padding(.top, 8)
+                    .buttonStyle(.borderedProminent).controlSize(.large).padding(.top, 6)
                 if model.isOwner {
                     Button("Cancel this request", role: .destructive) { Task { await model.clearUpdateRequest() } }
-                        .padding(.top, 8)
+                        .padding(.top, 10)
                     Text("Only you two see this button.").font(.caption2).foregroundStyle(.secondary)
                 }
             }
