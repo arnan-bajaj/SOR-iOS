@@ -80,6 +80,7 @@ struct BoardRow: View {
 }
 
 /// One board, a column at a time (swipe between them or tap the tabs). "mine" is My Work across every board.
+/// The first tab is Milestones: what comes from the Timeline, apart from the everyday tasks in the columns.
 struct BoardView: View {
     @Environment(AppModel.self) private var model
     let boardId: String
@@ -91,13 +92,16 @@ struct BoardView: View {
     private var board: Subteam? { model.subteam(boardId) }
     /// My Work shows the shared columns, plus a board-only one (Business's Grants) only when one of my tasks sits in it: boardColumns in mod-board.
     private var cols: [BoardColumn] {
-        guard isMine else { return model.columns(for: boardId) }
-        return model.columns(for: "all").filter { c in c.subteamIds.isEmpty || !tasks(in: c.id).isEmpty }
+        guard isMine else { return [Self.milestones] + model.columns(for: boardId) }
+        let mine = model.tasks.contains { model.onPlan($0) && ($0.assigneeUids.contains(model.uid) || $0.backupUids.contains(model.uid)) }
+        return (mine ? [Self.milestones] : []) + model.columns(for: "all").filter { c in c.subteamIds.isEmpty || !tasks(in: c.id).isEmpty }
     }
+    /// Not a real column: nothing is ever moved into it.
+    static let milestones = BoardColumn(id: "milestones", ["name": "Milestones", "position": -100.0])
 
     private func tasks(in col: String) -> [TaskItem] {
         model.tasks
-            .filter { $0.columnId == col }
+            .filter { $0.columnId == col && !model.onPlan($0) }
             .filter { isMine ? ($0.assigneeUids.contains(model.uid) || $0.backupUids.contains(model.uid)) : $0.subteamId == boardId }
             .filter { !onlyMine || $0.assigneeUids.contains(model.uid) }
             .sorted { $0.position < $1.position }
@@ -111,7 +115,7 @@ struct BoardView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
                     ForEach(cols) { c in
-                        columnList(c).containerRelativeFrame(.horizontal).id(c.id)
+                        Group { if c.id == Self.milestones.id { milestoneList } else { columnList(c) } }.containerRelativeFrame(.horizontal).id(c.id)
                     }
                 }
                 .scrollTargetLayout()
@@ -145,7 +149,9 @@ struct BoardView: View {
                 }
             }
         }
-        .sheet(isPresented: $creating) { NewTaskView(subteamId: boardId, columnId: columnId) }
+        .sheet(isPresented: $creating) {
+            if columnId == Self.milestones.id { NewMilestoneView(boardId: boardId) } else { NewTaskView(subteamId: boardId, columnId: columnId) }
+        }
         // Always on a column that exists, from the first frame and if columns change while it's open
         .onChange(of: cols.map(\.id)) { _, ids in if !ids.contains(columnId) { columnId = ids.contains("todo") ? "todo" : ids.first ?? "" } }
         .onAppear {
@@ -166,8 +172,9 @@ struct BoardView: View {
                         withAnimation(.snappy) { columnId = c.id }
                     } label: {
                         HStack(spacing: 6) {
+                            if c.id == Self.milestones.id { Image(systemName: "flag.fill").imageScale(.small) }
                             Text(c.name)
-                            Text("\(tasks(in: c.id).count)").foregroundStyle(on ? .white.opacity(0.8) : .secondary).monospacedDigit()
+                            Text("\(c.id == Self.milestones.id ? openMilestones : tasks(in: c.id).count)").foregroundStyle(on ? .white.opacity(0.8) : .secondary).monospacedDigit()
                         }
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14).padding(.vertical, 8)
@@ -178,6 +185,19 @@ struct BoardView: View {
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
+        }
+    }
+
+    private var openMilestones: Int {
+        model.boardMilestones(boardId, onlyMine: onlyMine, model.seasonPlan).flatMap(\.lines).filter { !$0.row.item.done }.count
+    }
+
+    private var milestoneList: some View {
+        ScrollView {
+            Group {
+                if !model.loaded.contains("tasks") { SkeletonRows() } else { BoardMilestones(boardId: boardId, onlyMine: onlyMine) }
+            }
+            .padding(.horizontal, 16).padding(.bottom, 24)
         }
     }
 
@@ -239,6 +259,7 @@ func statusColor(_ columnId: String) -> Color {
     case "doing": .orange
     case "done": .green
     case "grants": .purple
+    case "milestones": .indigo
     default: .teal
     }
 }
@@ -261,7 +282,7 @@ struct TaskRow: View {
                     model.move(task, to: done ? (model.columns(for: task.subteamId).first { $0.id == "todo" }?.id ?? "todo") : model.doneColumnId)
                 }
             } label: {
-                Image(systemName: done ? "checkmark.circle.fill" : task.isGoal ? "flag.circle" : "circle")
+                Image(systemName: done ? "checkmark.circle.fill" : model.onPlan(task) ? "flag.circle" : "circle")
                     .font(.system(size: 24, weight: .regular))
                     .foregroundStyle(done ? .green : tint)
                     .symbolEffect(.bounce, value: done)
@@ -281,6 +302,7 @@ struct TaskRow: View {
                     if showBoard, let s = model.subteam(task.subteamId) {
                         HStack(spacing: 5) { SubteamDot(color: s.color, size: 7); Text(s.name) }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
                     }
+                    if showBoard, model.onPlan(task) { Pill(text: task.isGoal ? "Goal" : "Milestone", systemImage: "flag", tint: .indigo) }
                     if task.priority == .high || task.priority == .critical { Pill(text: task.priority.label, systemImage: "exclamationmark", tint: task.priority.tint) }
                     DuePill(iso: task.dueDate, done: done)
                     if !task.checklist.isEmpty {

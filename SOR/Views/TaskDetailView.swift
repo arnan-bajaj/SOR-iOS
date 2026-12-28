@@ -32,6 +32,8 @@ struct TaskDetailView: View {
 
     private func content(_ t: TaskItem) -> some View {
         let edit = model.canEdit
+        // Goals and milestones get a project manager's questions first; what only a task needs moves to Details
+        let plan = model.onPlan(t), step = plan && !t.isGoal
         return Form {
             Section {
                 TextField("Title", text: $title, axis: .vertical)
@@ -47,14 +49,12 @@ struct TaskDetailView: View {
                 Picker("Status", selection: Binding(get: { t.columnId }, set: { model.move(t, to: $0) })) {
                     ForEach(model.columns(for: t.subteamId)) { Text($0.name).tag($0.id) }
                 }
-                Picker("Priority", selection: Binding(get: { t.priority }, set: { model.update(t, ["priority": $0.rawValue]) })) {
-                    ForEach(Priority.allCases) { Text($0.label).tag($0) }
-                }
-                optionalDate("Start date", t.startDate) { model.update(t, ["startDate": $0]) }
+                if !plan { priorityRow(t) }
+                if !t.isGoal || !t.startDate.isEmpty { optionalDate("Start date", t.startDate) { model.update(t, ["startDate": $0]) } }
                 dueRow(t)
                 Button { pickingPeople = true } label: {
                     HStack {
-                        Text("Owner").foregroundStyle(.primary)
+                        Text(plan ? (t.assigneeUids.count > 1 ? "Project managers" : "Project manager") : "Owner").foregroundStyle(.primary)
                         Spacer()
                         if t.assigneeUids.isEmpty { Text("Nobody").foregroundStyle(.secondary) }
                         else {
@@ -63,20 +63,42 @@ struct TaskDetailView: View {
                         }
                     }
                 }
+            } footer: {
+                if plan, !model.leadTime(t.effectiveDue).isEmpty { Text(model.leadTime(t.effectiveDue)) }
             }
             .disabled(!edit)
             .listRowBackground(Color.row)
 
+            if step {
+                Section {
+                    depsRow("Waits on", t)
+                    let after = model.tasks.filter { $0.blockedBy.contains(t.id) }
+                    if !after.isEmpty {
+                        LabeledContent("Holds up", value: "\(after.count)")
+                        ForEach(after) { taskLink($0) }
+                    }
+                }
+                .disabled(!edit)
+                .listRowBackground(Color.row)
+            }
+            if plan {
+                Section("Done when") {
+                    TextField("Like: drives a full match without a fault", text: $dod, axis: .vertical).focused($focus, equals: .dod).disabled(!edit)
+                }
+                .listRowBackground(Color.row)
+            }
+
             Section {
                 ReminderChips(on: t.reminders) { model.update(t, ["reminders": $0]) }.disabled(!edit || t.dueDate.isEmpty)
             } header: { Text("Remind in Slack") } footer: {
-                Text(t.dueDate.isEmpty ? "Give it a due date to get reminders." : "Posted in the board's Slack channel when that much of the time to the due date has gone by. The people on it get a push too.")
+                Text(t.dueDate.isEmpty ? "Give it a due date to get reminders." : plan ? "The project manager gets a Slack message and a push when that much of the time to the due date has gone by." : "Posted in the board's Slack channel when that much of the time to the due date has gone by. The people on it get a push too.")
             }
             .listRowBackground(Color.row)
 
             goalSection(t, edit)
 
             Section("Details") {
+                if plan { priorityRow(t) }
                 Button { pickingBackups = true } label: {
                     HStack {
                         Text("Backup").foregroundStyle(.primary)
@@ -87,22 +109,12 @@ struct TaskDetailView: View {
                 if !t.dueDate.isEmpty || !t.newDueDate.isEmpty {
                     optionalDate("Second deadline", t.newDueDate) { model.update(t, ["newDueDate": $0]) }
                 }
-                Button { pickingDeps = true } label: {
+                if !step { depsRow("Blocked by", t) }
+                if !plan || !t.estHours.isEmpty {
                     HStack {
-                        Text("Blocked by").foregroundStyle(.primary)
-                        Spacer()
-                        Text(t.blockedBy.isEmpty ? "Nothing" : t.blockedBy.compactMap { model.task($0)?.title }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1)
+                        Text("Est. hours")
+                        TextField("0", text: $est).keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($focus, equals: .est)
                     }
-                }
-                ForEach(t.blockedBy.compactMap { model.task($0) }) { d in
-                    NavigationLink(value: d) {
-                        Label(d.title, systemImage: model.isDone(d) ? "checkmark.circle.fill" : model.isLate(d) ? "exclamationmark.circle.fill" : "circle")
-                            .foregroundStyle(model.isDone(d) ? .secondary : .primary).font(.subheadline)
-                    }
-                }
-                HStack {
-                    Text("Est. hours")
-                    TextField("0", text: $est).keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($focus, equals: .est)
                 }
                 HStack {
                     Text("Subsystem")
@@ -110,9 +122,11 @@ struct TaskDetailView: View {
                 }
                 Toggle(isOn: Binding(get: { t.flagged }, set: { model.update(t, ["flagged": $0]) })) { Label("Flag for attention", systemImage: "flag.fill") }
                     .tint(.orange)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Definition of done").font(.caption).foregroundStyle(.secondary)
-                    TextField("How will you know this is finished?", text: $dod, axis: .vertical).focused($focus, equals: .dod)
+                if !plan {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Definition of done").font(.caption).foregroundStyle(.secondary)
+                        TextField("How will you know this is finished?", text: $dod, axis: .vertical).focused($focus, equals: .dod)
+                    }
                 }
             }
             .disabled(!edit)
@@ -135,7 +149,7 @@ struct TaskDetailView: View {
                     .disabled(!edit)
             }
 
-            Section("Checklist") {
+            Section(plan ? "Deliverables" : "Checklist") {
                 ForEach(Array(t.checklist.enumerated()), id: \.offset) { i, item in
                     Button {
                         var list = t.checklist
@@ -153,7 +167,7 @@ struct TaskDetailView: View {
                 if edit {
                     HStack {
                         Image(systemName: "plus.circle").foregroundStyle(.secondary)
-                        TextField("Add a step", text: $newItem).focused($focus, equals: .item).submitLabel(.done)
+                        TextField(plan ? "Add something it has to include" : "Add an item", text: $newItem).focused($focus, equals: .item).submitLabel(.done)
                             .onSubmit {
                                 let text = newItem.trimmingCharacters(in: .whitespaces)
                                 guard !text.isEmpty else { return }
@@ -222,13 +236,13 @@ struct TaskDetailView: View {
         }
         .sheet(item: $reporting) { ReportSheet(target: $0) }
         .sheet(isPresented: $pickingPeople) {
-            PeoplePicker(selected: t.assigneeUids) { model.update(t, ["assigneeUids": $0]) }
+            PeoplePicker(title: model.onPlan(t) ? "Project manager" : "Owner", selected: t.assigneeUids) { model.update(t, ["assigneeUids": $0]) }
         }
         .sheet(isPresented: $pickingBackups) {
-            PeoplePicker(selected: t.backupUids) { model.update(t, ["backupUids": $0]) }
+            PeoplePicker(title: "Backup", selected: t.backupUids) { model.update(t, ["backupUids": $0]) }
         }
         .sheet(isPresented: $pickingDeps) {
-            TaskPicker(title: "Blocked by", selected: t.blockedBy, exclude: t.id) { link(t, "blockedBy", $0) }
+            TaskPicker(title: model.onPlan(t) ? "Waits on" : "Blocked by", selected: t.blockedBy, exclude: t.id) { link(t, "blockedBy", $0) }
         }
         .sheet(isPresented: $pickingParts) {
             TaskPicker(title: "What it's made of", selected: t.childIds, exclude: t.id) { link(t, "childIds", $0) }
@@ -255,6 +269,31 @@ struct TaskDetailView: View {
         .onChange(of: t.description) { _, new in if focus != .notes { notes = new } }
     }
 
+    private func priorityRow(_ t: TaskItem) -> some View {
+        Picker("Priority", selection: Binding(get: { t.priority }, set: { model.update(t, ["priority": $0.rawValue]) })) {
+            ForEach(Priority.allCases) { Text($0.label).tag($0) }
+        }
+    }
+
+    /// What has to be done first, each opening its own card.
+    @ViewBuilder private func depsRow(_ label: String, _ t: TaskItem) -> some View {
+        Button { pickingDeps = true } label: {
+            HStack {
+                Text(label).foregroundStyle(.primary)
+                Spacer()
+                Text(t.blockedBy.isEmpty ? "Nothing" : t.blockedBy.compactMap { model.task($0)?.title }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+        ForEach(t.blockedBy.compactMap { model.task($0) }) { taskLink($0) }
+    }
+
+    private func taskLink(_ d: TaskItem) -> some View {
+        NavigationLink(value: d) {
+            Label(d.title, systemImage: model.isDone(d) ? "checkmark.circle.fill" : model.isLate(d) ? "exclamationmark.circle.fill" : "circle")
+                .foregroundStyle(model.isDone(d) ? .secondary : .primary).font(.subheadline)
+        }
+    }
+
     /// "This is an overall goal": done automatically once every task in it is done.
     @ViewBuilder private func goalSection(_ t: TaskItem, _ edit: Bool) -> some View {
         Section {
@@ -277,6 +316,15 @@ struct TaskDetailView: View {
                     }
                 }
                 if edit { Button(parts.isEmpty ? "Choose the tasks it's made of" : "Change its tasks") { pickingParts = true } }
+            }
+            if !t.isGoal {
+                Toggle(isOn: Binding(get: { model.isMilestone(t) }, set: { model.update(t, ["milestone": $0]) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("This is a milestone")
+                        Text("It sits in the board's Milestones, with a project manager. Everyday tasks stay in the columns.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(!edit)
             }
             let partOf = model.tasks.filter { $0.isGoal && $0.childIds.contains(t.id) }
             ForEach(partOf) { g in
@@ -311,7 +359,7 @@ struct TaskDetailView: View {
         }
     }
 
-    /// What it waits on, or a goal's steps. Two that wait on each other could never start.
+    /// What it waits on, or what a goal is made of. Two that wait on each other could never start.
     private func link(_ t: TaskItem, _ field: String, _ ids: [String]) {
         if model.setLinks(t.id, field, ids) == nil { model.toast = "That would go in a circle: one of those already waits for “\(t.title)”." }
     }
@@ -337,6 +385,7 @@ struct TaskDetailView: View {
 struct PeoplePicker: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    var title = "Owner"
     @State var selected: [String]
     let onDone: ([String]) -> Void
     @State private var query = ""
@@ -358,7 +407,7 @@ struct PeoplePicker: View {
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
-            .navigationTitle("Owner")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

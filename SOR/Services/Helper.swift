@@ -124,6 +124,7 @@ final class Helper {
             if !t.dueDate.isEmpty { d["due"] = t.dueDate }
             if t.priority != .med { d["priority"] = t.priority.rawValue }
             if t.isGoal { d["goal"] = true }
+            if m.isMilestone(t) { d["milestone"] = true } // its people are its project managers
             let blocked = t.blockedBy.compactMap { m.task($0)?.title }
             if !blocked.isEmpty { d["blockedBy"] = blocked }
             if !t.description.isEmpty { d["notes"] = shortNote(t.description, 220) }

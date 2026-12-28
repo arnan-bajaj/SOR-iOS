@@ -125,6 +125,10 @@ struct MainTabs: View {
                 case "timeline":
                     SeasonTimelineView().navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
                         .navigationDestination(for: WebLink.self) { WebPageView(title: $0.title, path: $0.path) }
+                case "board": // with -column milestones, say
+                    BoardView(boardId: "mech").navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
+                case let p where p.hasPrefix("task:"):
+                    TaskDetailView(taskId: String(p.dropFirst(5))).navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
                 case "boardroom": BoardRoomView()
                 case "analytics": AnalyticsView()
                 case "actions": ActionItemsView()

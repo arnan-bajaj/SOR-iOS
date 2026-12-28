@@ -173,7 +173,7 @@ final class AppModel {
         let sid = currentSeason.id
         return allTasks.filter { $0.seasonId == sid && !$0.archived }
     }
-    /// Boards that hold tasks: not Team Goals (the Priorities column) and not Board / Build Committee (action items).
+    /// Boards that hold tasks: not Team Goals (its goals head each board's Milestones) and not Board / Build Committee (action items).
     var boards: [Subteam] {
         subteams.filter { !["goals", "board", "buildcom"].contains($0.id) }.sorted { $0.position < $1.position }
     }
@@ -542,7 +542,7 @@ final class AppModel {
         let data: Doc = [
             "title": title.trimmingCharacters(in: .whitespacesAndNewlines), "description": description, "columnId": col, "subteamId": subteamId,
             "assigneeUids": assignees, "backupUids": [String](), "dueDate": dueDate, "startDate": "", "estHours": "", "flagged": false, "dod": "",
-            "priority": priority.rawValue, "subsystem": "", "checklist": [Doc](), "blockedBy": [String](), "childIds": [String](), "isGoal": false,
+            "priority": priority.rawValue, "subsystem": "", "checklist": [Doc](), "blockedBy": [String](), "childIds": [String](), "isGoal": false, "milestone": false,
             "reminders": [90], "seasonId": currentSeason.id, "position": newTaskPosition(col),
             "createdBy": uid, "createdAt": nowMs, "commentCount": 0,
         ]

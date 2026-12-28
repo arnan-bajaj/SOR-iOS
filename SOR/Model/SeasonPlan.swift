@@ -195,6 +195,22 @@ struct SeasonPlan {
         return out
     }
 
+    /// A board's Milestones section: every goal, with the lines `keep` wants under it, one level in for each kept goal above them. A goal
+    /// nobody has a line in shows only if it's wanted itself. What isn't part of a goal comes last.
+    func milestones(_ keep: (Row) -> Bool) -> [Section] {
+        sections(ops: []).compactMap { s in
+            var above: [(depth: Int, kept: Bool)] = [], lines: [Line] = []
+            for l in s.lines {
+                above.removeAll { $0.depth >= l.depth }
+                let kept = keep(l.row)
+                if kept { lines.append(Line(row: l.row, depth: above.filter { $0.kept }.count)) }
+                above.append((l.depth, kept))
+            }
+            if lines.isEmpty, !(s.goal.map(keep) ?? false) { return nil }
+            return Section(id: s.id, goal: s.goal, title: s.id == "other" ? "Not part of a goal" : s.title, lines: lines)
+        }
+    }
+
     /// Things to fix: what's overdue, then dates that don't fit. An overdue goal with an overdue step is one thing: the step.
     func problems(_ sections: [Section]) -> [Row] {
         var all: [Row] = []

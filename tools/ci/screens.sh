@@ -23,3 +23,5 @@ shoot home light large
 shoot homedark dark extra-small
 shoot homemetal light large -look metal
 shoot timeline light large -openNative timeline
+shoot board light large -openNative board -column milestones
+shoot milestone dark large -openNative task:t5

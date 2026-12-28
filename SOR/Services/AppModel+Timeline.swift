@@ -12,7 +12,36 @@ extension AppModel {
         }, today: SeasonPlan.day(Day.iso())!)
     }
 
-    /// Business and Outreach, the subteams the Operations VP covers: on the Timeline only inside a goal with technical steps.
+    /// Milestones are what the Timeline's goals are made of. Each has a project manager instead of owners (saved in assigneeUids all the
+    /// same, so My Work, Slack and notifications reach them), and sits in the Milestones section of its board, not in the columns.
+    /// Cards without the field count when they look like the Timeline made them: part of a goal, with a start and a due date.
+    /// isMilestone in index.html; change it, this and SOR-Android together.
+    func isMilestone(_ t: TaskItem) -> Bool {
+        if t.isGoal { return false }
+        if let m = t.milestone { return m }
+        return !t.startDate.isEmpty && !t.effectiveDue.isEmpty && tasks.contains { $0.isGoal && $0.childIds.contains(t.id) }
+    }
+    /// Everything on the plan: goals and milestones.
+    func onPlan(_ t: TaskItem) -> Bool { t.isGoal || isMilestone(t) }
+
+    /// The Milestones section of a board ("mine": the ones you're a project manager or backup of).
+    func boardMilestones(_ boardId: String, onlyMine: Bool = false, _ plan: SeasonPlan) -> [SeasonPlan.Section] {
+        plan.milestones { r in
+            guard let t = task(r.id), onPlan(t) else { return false }
+            if boardId == "mine" { return t.assigneeUids.contains(uid) || t.backupUids.contains(uid) }
+            return t.subteamId == boardId && (!onlyMine || t.assigneeUids.contains(uid))
+        }
+    }
+
+    /// How a milestone sits against the competition it's for: "12 days before Silicon Valley Regional".
+    func leadTime(_ iso: String) -> String {
+        guard let due = SeasonPlan.day(iso) else { return "" }
+        let comps = events.filter { $0.isCompetition && !$0.isNotCompeting }.compactMap { e in SeasonPlan.day(e.dayKey).map { (day: $0, title: e.title) } }
+        guard let c = comps.filter({ $0.day >= due }).min(by: { $0.day < $1.day }) else { return "" }
+        return c.day == due ? "The day \(c.title) starts." : "\(SeasonPlan.days(c.day - due)) before \(c.title)."
+    }
+
+    /// Business and Outreach, the subteams the Operations VP covers: on the Timeline only inside a goal with technical milestones.
     var opsSubteams: Set<String> {
         let ids = settings["leadership"]?.docs("positions").first { $0.str("id") == "ovp" }?.strs("subteamIds") ?? []
         return Set(ids.isEmpty ? ["biz", "media"] : ids)
@@ -40,8 +69,8 @@ extension AppModel {
         batch.commit { [weak self] err in MainActor.assumeIsolated { if let err { self?.toast = Self.friendly(err) } } }
     }
 
-    /// New days for a task, and for the steps after it that couldn't start on time any more. Returns the changes (for Undo) and how
-    /// many later steps moved with it.
+    /// New days for a task, and for the milestones after it that couldn't start on time any more. Returns the changes (for Undo) and how
+    /// many later ones moved with it.
     func setDays(_ id: String, start: Int?, due: Int) -> (changes: [TaskChange], later: Int)? {
         let plan = seasonPlan
         guard let r = plan.rows[id], let c = change(id, plan.datePatch(id, start: start, due: due)) else { return nil }
@@ -57,7 +86,7 @@ extension AppModel {
         return [c]
     }
 
-    /// What it waits on, or a goal's steps. Nil if that would go in a circle.
+    /// What it waits on, or what a goal is made of. Nil if that would go in a circle.
     func setLinks(_ id: String, _ field: String, _ ids: [String]) -> [TaskChange]? {
         let plan = seasonPlan
         let had = Set(plan.rows[id].map { field == "childIds" ? $0.item.childIds : $0.item.blockedBy } ?? [])
@@ -77,15 +106,16 @@ extension AppModel {
         return base.merging(fields) { _, new in new }
     }
 
-    func addGoal(title: String, due: String, subteamId: String) async throws {
-        let data = newTask(["title": title, "dueDate": due, "subteamId": subteamId, "isGoal": true, "priority": "high"])
+    /// who: the project manager.
+    func addGoal(title: String, due: String, subteamId: String, who: [String]) async throws {
+        let data = newTask(["title": title, "dueDate": due, "subteamId": subteamId, "isGoal": true, "priority": "high", "assigneeUids": who])
         if demo { addDemo("demo-\(UUID().uuidString.prefix(8))", data); return }
         try await db.collection("tasks").addDocument(data: data)
     }
 
-    /// The step and its place in the goal, together.
-    func addStep(to goalId: String, title: String, subteamId: String, start: String, due: String, waitsOn: String, who: [String]) async throws {
-        let data = newTask(["title": title, "subteamId": subteamId, "startDate": start, "dueDate": due, "blockedBy": waitsOn.isEmpty ? [String]() : [waitsOn], "assigneeUids": who])
+    /// The milestone and its place in the goal, together. who: its project manager. dod: when it counts as done.
+    func addMilestone(to goalId: String, title: String, subteamId: String, start: String, due: String, waitsOn: String, who: [String], dod: String) async throws {
+        let data = newTask(["title": title, "subteamId": subteamId, "startDate": start, "dueDate": due, "blockedBy": waitsOn.isEmpty ? [String]() : [waitsOn], "assigneeUids": who, "dod": dod, "milestone": true])
         let kids = task(goalId)?.childIds ?? []
         if demo {
             let id = "demo-\(UUID().uuidString.prefix(8))"

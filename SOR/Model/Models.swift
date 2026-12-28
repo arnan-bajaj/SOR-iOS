@@ -145,6 +145,8 @@ struct TaskItem: Identifiable, Hashable {
     var checklist: [ChecklistItem]
     var blockedBy: [String]
     var isGoal: Bool
+    /// On the Timeline as a milestone. Nil on cards from before it: see `AppModel.isMilestone`.
+    var milestone: Bool?
     var flagged: Bool
     var archived: Bool
     var seasonId: String
@@ -182,6 +184,7 @@ struct TaskItem: Identifiable, Hashable {
         checklist = d.docs("checklist").map { ChecklistItem(text: $0.str("text"), done: $0.bool("done")) }
         blockedBy = d.strs("blockedBy")
         isGoal = d.bool("isGoal")
+        milestone = d["milestone"] as? Bool
         flagged = d.bool("flagged")
         archived = d.bool("archived")
         seasonId = d.str("seasonId").isEmpty ? Season.home : d.str("seasonId")

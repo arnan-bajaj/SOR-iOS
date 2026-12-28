@@ -55,7 +55,7 @@ extension AppModel {
             docs["t\(i)"] = [
                 "title": s.0, "subteamId": s.1, "columnId": s.2, "assigneeUids": s.3, "dueDate": s.4.map(day) ?? "",
                 "priority": s.5, "checklist": s.6.map { ["text": $0.0, "done": $0.1] as Doc }, "position": Double(i * 1000),
-                "createdBy": "demo-you", "createdAt": 0, "commentCount": i == 0 ? 1 : 0,
+                "createdBy": "demo-you", "createdAt": 0, "commentCount": i == 0 ? 1 : 0, "milestone": [1, 3, 4, 5, 8].contains(i),
             ]
         }
         // A plan for the Timeline: when each starts, and two that wait on another (cutting gussets is held up by the CAD)

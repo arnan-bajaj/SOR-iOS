@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Timeline: the season's goals and the steps to get there, in date order down the page. The website's Timeline on a phone.
+/// Timeline: the season's goals and the milestones to get there (a step, in the code), in date order down the page. The website's Timeline on a phone.
 /// The top says what's on now, what's next and how long until the next competition; under it are the things to fix, each with a
-/// button that fixes it. Tapping a goal or a step opens its card, like everywhere else.
+/// button that fixes it. Tapping a goal or a milestone opens its card, like everywhere else.
 /// Color always means the same thing: green done, blue on now, gray later, orange dates that don't fit, red overdue.
 struct SeasonTimelineView: View {
     enum Sheet: Identifiable {
@@ -64,7 +64,7 @@ struct SeasonTimelineView: View {
         .sheet(item: $sheet) { s in
             switch s {
             case .goal: GoalForm()
-            case .step(let id): StepForm(goalId: id)
+            case .step(let id): MilestoneForm(goalId: id)
             case .date(let r): NewDateForm(row: r, today: plan.today) { due in move(r, start: r.item.isGoal ? nil : min(r.start ?? due, due), due: due) }
             case .meeting(let e): MeetingDetailView(event: e)
             }
@@ -129,14 +129,14 @@ struct SeasonTimelineView: View {
         guard let c = s.clash, let dep = plan.rows[c.dep] else {
             let n = plan.waiting(on: r.id), who = model.names(r)
             return ("\(quoted(r)) was due \(short(due))",
-                    dots(["\(SeasonPlan.days(plan.today - due)) ago", who.isEmpty && !goal ? "no one on it yet" : who, n > 0 ? "\(count(n, "step")) waiting for it" : ""]))
+                    dots(["\(SeasonPlan.days(plan.today - due)) ago", who.isEmpty ? model.nobody(r).lowercasedFirst : who, n > 0 ? "\(count(n, "milestone")) waiting for it" : ""]))
         }
         let depDue = short(dep.due ?? c.to)
         if goal {
             let comp = model.events.filter { $0.isCompetition && !$0.isNotCompeting && (SeasonPlan.day($0.dayKey) ?? 0) >= due }.min { $0.dayKey < $1.dayKey }
             var why = "It's due \(short(due)), but \(quoted(dep)) isn't due until \(depDue)."
             if let comp, let day = SeasonPlan.day(comp.dayKey), c.to >= day { why += " That's after \(comp.title) starts." }
-            return ("\(quoted(r)) is due before its last step", why)
+            return ("\(quoted(r)) is due before its last milestone", why)
         }
         let verb = r.hasStart ? "starts" : "is due"
         return ("\(quoted(r)) \(verb) too early", "It \(verb) \(short(r.start ?? due)), but it has to wait for \(quoted(dep)), due \(depDue).")
@@ -145,7 +145,7 @@ struct SeasonTimelineView: View {
     private func move(_ r: SeasonPlan.Row, start: Int?, due: Int) {
         guard let (changes, later) = model.setDays(r.id, start: start, due: due) else { return }
         let when = start == nil || start == due ? "due \(short(due))" : span(start ?? due, due)
-        note = ChangeNote(text: "\(quoted(r)) is now \(when)" + (later > 0 ? ", and \(count(later, "later step")) moved with it" : ""), changes: changes)
+        note = ChangeNote(text: "\(quoted(r)) is now \(when)" + (later > 0 ? ", and \(count(later, "later milestone")) moved with it" : ""), changes: changes)
     }
 
     private func undoBar(_ n: ChangeNote) -> some View {
@@ -159,16 +159,16 @@ struct SeasonTimelineView: View {
         .padding(.horizontal, 16).padding(.bottom, 8)
     }
 
-    // MARK: Whose steps
+    // MARK: Whose milestones
 
     private func showPicker(_ plan: SeasonPlan) -> some View {
         let here = Set(plan.sections(ops: model.opsSubteams).flatMap { s in s.lines.map { $0.row.item.subteamId } + [s.goal?.item.subteamId ?? ""] })
         let boards = model.boards.filter { here.contains($0.id) || $0.id == show }
-        let label = show == "all" ? "Everyone's steps" : show == "mine" ? "My steps" : model.subteam(show)?.name ?? ""
+        let label = show == "all" ? "Everyone's milestones" : show == "mine" ? "My milestones" : model.subteam(show)?.name ?? ""
         return Menu {
-            Picker("Whose steps", selection: $show) {
-                Text("Everyone's steps").tag("all")
-                Text("My steps").tag("mine")
+            Picker("Whose milestones", selection: $show) {
+                Text("Everyone's milestones").tag("all")
+                Text("My milestones").tag("mine")
                 ForEach(boards) { Text($0.name).tag($0.id) }
             }
         } label: {
@@ -180,7 +180,7 @@ struct SeasonTimelineView: View {
             .foregroundStyle(.primary).padding(.horizontal, 14).padding(.vertical, 13).contentShape(Rectangle()).glass(14)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Whose steps to show: \(label)")
+        .accessibilityLabel("Whose milestones to show: \(label)")
     }
 
     // MARK: Nothing planned yet, and planning the whole season at once
@@ -189,7 +189,7 @@ struct SeasonTimelineView: View {
         VStack(spacing: 12) {
             Image(systemName: "flag").font(.largeTitle).foregroundStyle(.secondary)
             Text("No plan for \(model.currentSeason.name) yet").font(.headline)
-            Text(model.canEdit ? "A plan is a few goals, each with the steps to get there. Add the first goal." : "The team's goals show up here once they're added.")
+            Text(model.canEdit ? "A plan is a few goals, each with the milestones to get there. Add the first goal." : "The team's goals show up here once they're added.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if model.canEdit { Button("Add a goal") { sheet = .goal }.buttonStyle(.borderedProminent).padding(.top, 4) }
             webPlan
@@ -221,7 +221,12 @@ private func count(_ n: Int, _ one: String) -> String { "\(n) \(one)\(n == 1 ? "
 private func dots(_ s: [String]) -> String { s.filter { !$0.isEmpty }.joined(separator: " · ") }
 private func quoted(_ r: SeasonPlan.Row) -> String { "“\(r.item.title)”" }
 
+private extension String {
+    var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+}
+
 private extension AppModel {
+    func nobody(_ r: SeasonPlan.Row) -> String { task(r.id).map { onPlan($0) } ?? true ? "No project manager yet" : "No one yet" }
     /// "Sam, You +1"
     func names(_ r: SeasonPlan.Row) -> String {
         let all = r.item.who.compactMap { $0 == uid ? "You" : person($0)?.firstName }
@@ -282,7 +287,7 @@ private struct PlanSummary: View {
 
     var body: some View {
         let steps = sections.flatMap(\.lines).map(\.row).filter { !$0.item.isGoal }
-        let done = "\(steps.filter(\.item.done).count) of \(count(steps.count, "step")) done"
+        let done = "\(steps.filter(\.item.done).count) of \(count(steps.count, "milestone")) done"
         VStack(spacing: 0) {
             NowAndNext(plan: plan, sections: sections)
             Divider()
@@ -299,7 +304,7 @@ private struct PlanSummary: View {
     }
 }
 
-/// The step to work on now and the one after it. On the Timeline and on Home.
+/// The milestone to work on now and the one after it. On the Timeline and on Home.
 private struct NowAndNext: View {
     @Environment(AppModel.self) private var model
     let plan: SeasonPlan, sections: [SeasonPlan.Section]
@@ -320,7 +325,7 @@ private struct NowAndNext: View {
         } else { PlanLine(label: "Next", labelWidth: labelWidth, sub: "Nothing else is planned.") }
     }
 
-    private func who(_ r: SeasonPlan.Row) -> String { let w = model.names(r); return w.isEmpty ? "no one on it yet" : w }
+    private func who(_ r: SeasonPlan.Row) -> String { let w = model.names(r); return w.isEmpty ? model.nobody(r).lowercasedFirst : w }
 }
 
 private struct PlanLine: View {
@@ -416,7 +421,7 @@ struct HomeTimeline: View {
                     Spacer(minLength: 0)
                     chevron
                 }
-                Text(dots(["Due \(short(plan.today + n))", steps.isEmpty ? "no steps yet" : "\(steps.filter(\.item.done).count) of \(count(steps.count, "step")) done"]))
+                Text(dots(["Due \(short(plan.today + n))", steps.isEmpty ? "no milestones yet" : "\(steps.filter(\.item.done).count) of \(count(steps.count, "milestone")) done"]))
                     .font(.subheadline).foregroundStyle(.secondary)
                 if !steps.isEmpty { StepBar(plan: plan, steps: steps).padding(.top, 4) }
             }
@@ -540,7 +545,7 @@ private struct StopRow<Content: View>: View {
     }
 }
 
-/// A goal with its steps, or the tasks that aren't part of one.
+/// A goal with its milestones, or the tasks that aren't part of one.
 private struct SectionCard: View {
     @Environment(AppModel.self) private var model
     let plan: SeasonPlan, section: SeasonPlan.Section, folded: Bool
@@ -556,7 +561,7 @@ private struct SectionCard: View {
                     Button(action: onFold) {
                         Image(systemName: folded ? "chevron.right" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).frame(width: 48, height: 48).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).accessibilityLabel("\(folded ? "Show" : "Hide") the steps of \(section.title)")
+                    .buttonStyle(.plain).accessibilityLabel("\(folded ? "Show" : "Hide") the milestones of \(section.title)")
                 }
             }
             if !steps.isEmpty { StepBar(plan: plan, steps: steps).padding(.horizontal, 14).padding(.bottom, 10) }
@@ -569,7 +574,7 @@ private struct SectionCard: View {
                     Button { sheet = .step(g.id) } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "plus").frame(width: 20)
-                            Text(section.lines.isEmpty ? "Add its first step" : "Add a step")
+                            Text(section.lines.isEmpty ? "Add its first milestone" : "Add a milestone")
                             Spacer(minLength: 0)
                         }
                         .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
@@ -594,19 +599,27 @@ private struct SectionCard: View {
         guard let g = section.goal else { return section.id == "undated" ? "Give these a due date to put them on the timeline" : count(section.lines.count, "task") }
         let sub = model.subteamName(g)
         let toFix = folded ? section.lines.filter { [.late, .clash].contains(plan.status($0.row).kind) }.count : 0
-        return dots([sub.isEmpty ? "" : "\(sub) priority", steps.isEmpty ? "No steps yet" : "\(steps.filter(\.item.done).count) of \(count(steps.count, "step")) done", toFix > 0 ? "\(toFix) to fix" : ""])
+        return dots([sub.isEmpty ? "" : "\(sub) goal", steps.isEmpty ? "No milestones yet" : "\(steps.filter(\.item.done).count) of \(count(steps.count, "milestone")) done", model.names(g), toFix > 0 ? "\(toFix) to fix" : ""])
     }
 }
 
 private struct StepRow: View {
     @Environment(AppModel.self) private var model
     let plan: SeasonPlan, row: SeasonPlan.Row, depth: Int
+    /// On a board its circle ticks it off, like a task's.
+    var ticks = false
 
     var body: some View {
         let s = plan.status(row)
         TaskLink(id: row.id) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                KindIcon(kind: s.kind, goal: row.item.isGoal)
+                if ticks, model.canEdit, let t = model.task(row.id) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        withAnimation(.snappy) { model.move(t, to: row.item.done ? "todo" : model.doneColumnId) }
+                    } label: { KindIcon(kind: s.kind, goal: row.item.isGoal).font(.title3).frame(width: 28, height: 28).contentShape(Rectangle()) }
+                        .buttonStyle(.plain).accessibilityLabel(row.item.done ? "Mark not done" : "Mark done")
+                } else { KindIcon(kind: s.kind, goal: row.item.isGoal) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.item.title).font(.subheadline.weight(.semibold)).foregroundStyle(row.item.done ? .secondary : .primary)
                     if !info.isEmpty { Text(info).font(.footnote).foregroundStyle(.secondary) }
@@ -627,9 +640,94 @@ private struct StepRow: View {
         let sub = model.subteamName(row), who = model.names(row)
         if row.item.isGoal {
             let inner = plan.steps(of: row.id)
-            return dots([sub.isEmpty ? "Goal" : "\(sub) priority", inner.isEmpty ? "" : "\(inner.filter(\.item.done).count) of \(inner.count) done"])
+            return dots([sub.isEmpty ? "Goal" : "\(sub) goal", inner.isEmpty ? "" : "\(inner.filter(\.item.done).count) of \(inner.count) done"])
         }
-        return dots([who.isEmpty && !row.item.done ? "No one yet" : who, sub])
+        return dots([who.isEmpty && !row.item.done ? model.nobody(row) : who, sub])
+    }
+}
+
+// MARK: - On a board: its milestones, by the goal they're for
+
+/// The Milestones tab of a board, or of My Work: what the Timeline asks of it, apart from the everyday tasks.
+struct BoardMilestones: View {
+    @Environment(AppModel.self) private var model
+    let boardId: String
+    var onlyMine = false
+    @State private var adding: Adding?
+    private struct Adding: Identifiable { let id: String }
+
+    var body: some View {
+        let plan = model.seasonPlan
+        let sections = model.boardMilestones(boardId, onlyMine: onlyMine, plan)
+        LazyVStack(alignment: .leading, spacing: 14) {
+            if let c = model.nextCompetition, let day = SeasonPlan.day(c.dayKey) {
+                Label("\(c.title) \(day <= plan.today ? "is on now" : "is \(SeasonPlan.away(day - plan.today))")", systemImage: "trophy.fill")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 4)
+            }
+            if sections.isEmpty { empty }
+            ForEach(sections) { s in card(plan, s) }
+        }
+        .sheet(item: $adding) { MilestoneForm(goalId: $0.id, boardId: boardId) }
+    }
+
+    private func card(_ plan: SeasonPlan, _ s: SeasonPlan.Section) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let g = s.goal {
+                TaskLink(id: g.id) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(g.item.subteamId == "goals" ? "Team goal" : "Goal").font(.caption.weight(.bold)).foregroundStyle(.indigo).textCase(.uppercase)
+                            Text(s.title).font(.headline).foregroundStyle(g.item.done ? .secondary : .primary)
+                            Text(meta(plan, g))
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                        .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+                    }
+                    .padding(14)
+                }
+            } else {
+                Text(s.title).font(.headline).padding(14)
+            }
+            ForEach(s.lines) { StepRow(plan: plan, row: $0.row, depth: $0.depth, ticks: true) }
+            if let g = s.goal, !g.item.done, boardId != "mine", model.canEdit {
+                Button { adding = Adding(id: g.id) } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "plus").frame(width: 20)
+                        Text("Add a milestone")
+                        Spacer(minLength: 0)
+                    }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).glass(18)
+    }
+
+    private func meta(_ plan: SeasonPlan, _ g: SeasonPlan.Row) -> String {
+        guard let due = g.due else { return model.names(g) }
+        return dots(["Due \(short(due))", g.item.done ? "done" : SeasonPlan.away(due - plan.today), model.names(g)])
+    }
+
+    private var empty: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "flag").font(.largeTitle).foregroundStyle(.secondary)
+            Text(onlyMine ? "None of these have you as project manager" : "No milestones yet").font(.headline).multilineTextAlignment(.center)
+            Text("Milestones come from the Timeline: what this board has to reach for each of the team's goals, and who's managing it.")
+                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity).padding(28).glass(18)
+    }
+}
+
+/// The + on a board's Milestones: for the next open goal, unless there's no goal yet to add it to.
+struct NewMilestoneView: View {
+    @Environment(AppModel.self) private var model
+    let boardId: String
+    var body: some View {
+        if let g = MilestoneForm.openGoals(model.seasonPlan).first { MilestoneForm(goalId: g.id, boardId: boardId) } else { GoalForm(board: boardId) }
     }
 }
 
@@ -662,7 +760,9 @@ private struct GoalForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var due = Date().addingTimeInterval(21 * 86400)
-    @State private var board = "goals"
+    @State var board = "goals"
+    @State private var who: [String] = []
+    @State private var pickingPeople = false
     @State private var saving = false
     @FocusState private var focused: Bool
 
@@ -670,33 +770,48 @@ private struct GoalForm: View {
         NavigationStack {
             Form {
                 Section { TextField("Robot designed", text: $title, axis: .vertical).font(.title3).focused($focused) }
-                    footer: { Text("Something big the team has to reach. Add the steps to get there next.") }
+                    footer: { Text("Something big the team has to reach. Add the milestones to get there next.") }
                 Section {
                     DatePicker("Due", selection: $due, displayedComponents: .date)
                     Picker("Whose goal", selection: $board) {
                         Text("The whole team").tag("goals")
                         ForEach(model.boards) { Text($0.name).tag($0.id) }
                     }
+                    ManagerRow(who: who) { pickingPeople = true }
                 } footer: { if let c = model.nextCompetition { Text("\(c.title) is \(Day.pretty(c.dayKey)).") } }
             }
             .planForm("Add a goal", saving: saving, ready: !title.trimmingCharacters(in: .whitespaces).isEmpty) {
                 saving = true
                 Task {
-                    do { try await model.addGoal(title: title.trimmingCharacters(in: .whitespacesAndNewlines), due: Day.iso(due), subteamId: board); dismiss() }
+                    do { try await model.addGoal(title: title.trimmingCharacters(in: .whitespacesAndNewlines), due: Day.iso(due), subteamId: board, who: who); dismiss() }
                     catch { model.toast = AppModel.friendly(error); saving = false }
                 }
             }
+            .sheet(isPresented: $pickingPeople) { PeoplePicker(title: "Project manager", selected: who) { who = $0 } }
             .onAppear { if let c = model.nextCompetition, let d = Day.date(c.dayKey) { due = d }; focused = true }
         }
     }
 }
 
-/// A step starts out right after the goal's last one, waiting on it: usually only the name needs typing.
-private struct StepForm: View {
+private struct ManagerRow: View {
+    @Environment(AppModel.self) private var model
+    let who: [String], pick: () -> Void
+    var body: some View {
+        Button(action: pick) {
+            LabeledContent("Project manager", value: who.isEmpty ? "Decide later" : who.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(.primary)
+        }
+    }
+}
+
+/// A milestone starts out right after the goal's last one, waiting on it: usually only the name needs typing.
+struct MilestoneForm: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    let goalId: String
+    @State var goalId: String
+    /// The board it's added from; empty on the Timeline.
+    var boardId = ""
     @State private var title = ""
+    @State private var dod = ""
     @State private var board = ""
     @State private var start = Date()
     @State private var due = Date()
@@ -706,14 +821,20 @@ private struct StepForm: View {
     @State private var saving = false
     @FocusState private var focused: Bool
 
+    /// The goals something can still be added to, the next one due first.
+    static func openGoals(_ plan: SeasonPlan) -> [SeasonPlan.Row] {
+        plan.order.compactMap { plan.rows[$0] }.filter { $0.item.isGoal && !$0.item.done }.sorted { ($0.due ?? .max, $0.item.position) < ($1.due ?? .max, $1.item.position) }
+    }
+
     var body: some View {
         let plan = model.seasonPlan
         let steps = plan.steps(of: goalId).filter { !$0.item.done }
         NavigationStack {
             Form {
-                Section { TextField("What has to get done", text: $title, axis: .vertical).font(.title3).focused($focused) }
+                Section { TextField("Drivetrain drives", text: $title, axis: .vertical).font(.title3).focused($focused) }
                     footer: { if let g = plan.rows[goalId] { Text("For “\(g.item.title)”\(g.due.map { ", due \(short($0))" } ?? "").") } }
                 Section {
+                    Picker("Goal", selection: $goalId) { ForEach(Self.openGoals(plan)) { Text($0.item.title).tag($0.id) } }
                     Picker("Subteam", selection: $board) { ForEach(model.boards) { Text($0.name).tag($0.id) } }
                     DatePicker("Starts", selection: $start, displayedComponents: .date)
                     DatePicker("Due", selection: $due, in: start..., displayedComponents: .date)
@@ -721,22 +842,23 @@ private struct StepForm: View {
                         Text("Any time").tag("")
                         ForEach(steps) { Text("\($0.item.title) is done").tag($0.item.id) }
                     }
-                    Button { pickingPeople = true } label: {
-                        LabeledContent("Who", value: who.isEmpty ? "Decide later" : who.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(.primary)
-                    }
+                    ManagerRow(who: who) { pickingPeople = true }
                 }
+                Section { TextField("Like: drives a full match without a fault", text: $dod, axis: .vertical) } header: { Text("Done when") }
+                    footer: { Text("It goes in the Milestones section of the subteam's board.") }
             }
-            .planForm("Add a step", saving: saving, ready: !title.trimmingCharacters(in: .whitespaces).isEmpty && !board.isEmpty) {
+            .planForm("Add a milestone", saving: saving, ready: !title.trimmingCharacters(in: .whitespaces).isEmpty && !board.isEmpty) {
                 saving = true
                 Task {
                     do {
-                        try await model.addStep(to: goalId, title: title.trimmingCharacters(in: .whitespacesAndNewlines), subteamId: board,
-                                                start: Day.iso(min(start, due)), due: Day.iso(due), waitsOn: waits, who: who)
+                        try await model.addMilestone(to: goalId, title: title.trimmingCharacters(in: .whitespacesAndNewlines), subteamId: board,
+                                                start: Day.iso(min(start, due)), due: Day.iso(due), waitsOn: waits, who: who, dod: dod.trimmingCharacters(in: .whitespacesAndNewlines))
                         dismiss()
                     } catch { model.toast = AppModel.friendly(error); saving = false }
                 }
             }
-            .sheet(isPresented: $pickingPeople) { PeoplePicker(selected: who) { who = $0 } }
+            .sheet(isPresented: $pickingPeople) { PeoplePicker(title: "Project manager", selected: who) { who = $0 } }
+            .onChange(of: goalId) { fill(model.seasonPlan) }
             .onAppear { if board.isEmpty { fill(plan) }; focused = true }
         }
     }
@@ -746,10 +868,11 @@ private struct StepForm: View {
         let last = plan.steps(of: goalId).filter { $0.due != nil }.max { ($0.due!, $0.item.id) < ($1.due!, $1.item.id) }
         var s = max(plan.today, last.map { $0.due! + 1 } ?? plan.today), d = s + 6
         if let gd = g.due, gd >= plan.today { d = min(d, gd); s = min(s, d) }
+        waits = ""
         if let last, !last.item.done, last.due! < s { waits = last.item.id }
         start = Day.date(SeasonPlan.iso(s)) ?? start
         due = Day.date(SeasonPlan.iso(d)) ?? due
-        let ids = [g.item.subteamId, last?.item.subteamId ?? "", model.profile?.subteamIds.first ?? ""]
+        let ids = [boardId, g.item.subteamId, last?.item.subteamId ?? "", model.profile?.subteamIds.first ?? ""]
         board = ids.first { id in model.boards.contains { $0.id == id } } ?? model.boards.first?.id ?? ""
     }
 }
