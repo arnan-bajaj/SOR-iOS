@@ -71,7 +71,7 @@ struct Pill: View {
             if let systemImage { Image(systemName: systemImage) }
             Text(text)
         }
-        .font(.caption.weight(.medium))
+        .type(.label, .medium)
         .padding(.horizontal, Space.s1).padding(.vertical, Space.half)
         .foregroundStyle(tint)
         .background(tint.opacity(0.14), in: Capsule())
@@ -100,19 +100,29 @@ struct SubteamDot: View {
 /// A rounded card on the page background.
 struct Card<Content: View>: View {
     var level: GlassLevel = .base
+    var spacing: CGFloat = Space.tight
     @ViewBuilder var content: Content
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) { content }
+        VStack(alignment: .leading, spacing: spacing) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Space.s2)
             .glass(level: level)
     }
 }
 
+extension View {
+    /// A tick circle or a face next to text that can run to several lines: level with the middle of the first one.
+    func besideFirstLine() -> some View { modifier(BesideFirstLine()) }
+}
+private struct BesideFirstLine: ViewModifier {
+    @ScaledMetric(relativeTo: .body) private var line: CGFloat = 20
+    func body(content: Content) -> some View { content.frame(height: line) }
+}
+
 struct SectionTitle: View {
     let text: String
     var body: some View {
-        Text(text).type(.title).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+        Text(text).type(.heading).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Space.s2).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -149,7 +159,7 @@ struct ToastModifier: ViewModifier {
             ZStack {
                 if let t = model.toast {
                     Text(t)
-                        .font(.subheadline.weight(.medium))
+                        .type(.detail, .medium)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 16).padding(.vertical, 12)
                         .background(.regularMaterial, in: Capsule())
@@ -226,16 +236,16 @@ struct EmptyNote: View {
     var action: (label: String, run: () -> Void)?
     var body: some View {
         VStack(spacing: Space.s1) {
-            Image(systemName: systemImage).font(.title).foregroundStyle(.secondary).padding(.bottom, Space.half).accessibilityHidden(true)
+            Image(systemName: systemImage).type(.figure, .regular).foregroundStyle(.secondary).padding(.bottom, Space.half).accessibilityHidden(true)
             Text(title).type(.heading)
             if !detail.isEmpty { Text(detail).type(.detail).foregroundStyle(.secondary) }
             if let action {
-                Button(action.label, action: action.run).font(.subheadline.weight(.semibold)).buttonStyle(.bordered).buttonBorderShape(.capsule).padding(.top, Space.s1)
+                Button(action.label, action: action.run).type(.detail, .semibold).buttonStyle(.bordered).buttonBorderShape(.capsule).padding(.top, Space.s1)
             }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(Space.s4)
-        .glass(Radius.row)
+        .padding(Space.s3)
+        .glass(Radius.card)
     }
 }

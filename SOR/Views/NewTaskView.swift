@@ -20,70 +20,80 @@ struct NewTaskView: View {
     @FocusState private var titleFocused: Bool
 
     var body: some View {
-        NavigationStack {
-            Form {
-                if onDone != nil { // the Create tab opens like the other tabs; a sheet keeps its small title
-                    Section { HeroTitle(title: "New task", detail: boardLine) }
-                        .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Space.s3, trailing: 0))
+        HeroPage { hero } content: {
+            RowGroup {
+                TextField("What needs doing?", text: $title, axis: .vertical).type(.title).focused($titleFocused).groupRow()
+                TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...).groupRow()
+            }
+            RowGroup(footer: "Slack reminds the owner when 90% of the time is up, like tasks made on the website.") {
+                choice("Board", model.subteam(board)?.name ?? "Pick one") {
+                    Picker("Board", selection: $board) { ForEach(model.boards) { Text($0.name).tag($0.id) } }
                 }
-                Section {
-                    TextField("What needs doing?", text: $title, axis: .vertical).font(.title3).focused($titleFocused)
-                    TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...)
+                Button { pickingPeople = true } label: {
+                    row("Owner", owners.isEmpty ? "Nobody yet" : owners.compactMap { model.person($0)?.firstName }.joined(separator: ", "), "chevron.right")
                 }
-                .listRowBackground(Color.row)
-                Section {
-                    Picker("Board", selection: $board) {
-                        ForEach(model.boards) { s in
-                            HStack { SubteamDot(color: s.color); Text(s.name) }.tag(s.id)
-                        }
-                    }
-                    Button { pickingPeople = true } label: {
-                        HStack {
-                            Text("Owner").foregroundStyle(Color.primary)
-                            Spacer()
-                            Text(owners.isEmpty ? "Nobody yet" : owners.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(Color.secondary)
-                        }
-                    }
-                    Toggle("Due date", isOn: $hasDue.animation())
-                    if hasDue { DatePicker("Due", selection: $due, displayedComponents: .date) }
+                Toggle("Due date", isOn: $hasDue.animation()).groupRow()
+                if hasDue { DatePicker("Due", selection: $due, displayedComponents: .date).groupRow() }
+                choice("Priority", priority.label) {
                     Picker("Priority", selection: $priority) { ForEach(Priority.allCases) { Text($0.label).tag($0) } }
                 }
-                .listRowBackground(Color.row)
-                Section {
-                    Text("Slack reminds the owner when 90% of the time is up, like tasks made on the website.").font(.footnote).foregroundStyle(.secondary)
-                }
-                .listRowBackground(Color.clear)
             }
-            .scrollContentBackground(.hidden)
-            .contentMargins(.top, onDone == nil ? nil : 0, for: .scrollContent)
-            .background(alignment: .top) { if onDone != nil { HeroBackdrop(color: color, symbol: "plus").frame(height: 192) } }
-            .appBackground(color)
-            .navigationTitle(onDone == nil ? "New task" : "")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { finish() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving { ProgressView() } else {
-                        Button("Add") { save() }.fontWeight(.semibold)
-                            .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || board.isEmpty)
-                    }
-                }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .sheet(isPresented: $pickingPeople) { PeoplePicker(selected: owners) { owners = $0 } }
+        .onAppear {
+            if board.isEmpty {
+                let mine = model.profile?.subteamIds.first { id in model.boards.contains { $0.id == id } }
+                board = (subteamId.flatMap { id in model.boards.first { $0.id == id }?.id }) ?? mine ?? model.boards.first?.id ?? ""
             }
-            .sheet(isPresented: $pickingPeople) { PeoplePicker(selected: owners) { owners = $0 } }
-            .onAppear {
-                if board.isEmpty {
-                    let mine = model.profile?.subteamIds.first { id in model.boards.contains { $0.id == id } }
-                    board = (subteamId.flatMap { id in model.boards.first { $0.id == id }?.id }) ?? mine ?? model.boards.first?.id ?? ""
-                }
-                if owners.isEmpty { owners = [model.uid] }
-                titleFocused = true
-            }
+            if owners.isEmpty { owners = [model.uid] }
+            titleFocused = true
         }
         .presentationDragIndicator(.visible)
     }
 
+    private var canAdd: Bool { !title.trimmingCharacters(in: .whitespaces).isEmpty && !board.isEmpty && !saving }
+
+    private var hero: some View {
+        HStack(alignment: .top, spacing: Space.tight) {
+            HeroTitle(eyebrow: model.currentSeason.name, title: "New task", detail: boardLine)
+            Button { finish() } label: {
+                Image(systemName: "xmark").glyph(.button, .semibold).frame(width: 44, height: 44).background(.primary.opacity(0.12), in: Circle())
+            }
+            .accessibilityLabel("Cancel")
+            Button { save() } label: {
+                ZStack {
+                    Text("Add").type(.heading).opacity(saving ? 0 : 1)
+                    if saving { ProgressView().tint(Color.page) }
+                }
+                .padding(.horizontal, Space.s2).frame(minHeight: 44)
+                .foregroundStyle(canAdd || saving ? AnyShapeStyle(Color.page) : AnyShapeStyle(.primary.opacity(0.4)))
+                .background(.primary.opacity(canAdd || saving ? 1 : 0.12), in: Capsule())
+            }
+            .disabled(!canAdd)
+        }
+        .buttonStyle(PressableStyle())
+        .foregroundStyle(.primary)
+        .padding(.top, onDone == nil ? Space.s2 : 0) // a sheet has a grabber up there
+        .heroSurface()
+    }
+
+    private func row(_ name: String, _ value: String, _ symbol: String) -> some View {
+        HStack(spacing: Space.s1) {
+            Text(name).foregroundStyle(Color.primary)
+            Spacer(minLength: Space.s1)
+            Text(value).foregroundStyle(Color.secondary).multilineTextAlignment(.trailing)
+            Image(systemName: symbol).type(.note, .semibold).foregroundStyle(.tertiary).accessibilityHidden(true)
+        }
+    }
+
+    /// A row that opens a menu of choices
+    private func choice<P: View>(_ name: String, _ value: String, @ViewBuilder _ picker: () -> P) -> some View {
+        Menu { picker().pickerStyle(.inline).labelsHidden() } label: { row(name, value, "chevron.up.chevron.down").groupRow() }.menuStyle(.button).buttonStyle(.plain)
+            .rowLine() // a menu leaves out what its label draws over itself
+    }
+
     /// Lit in the colour of the board it's going on
-    private var color: Color { model.subteam(board)?.color ?? Brand.blue }
     private var boardLine: String { model.subteam(board).map { "For \($0.name)" } ?? "Pick a board" }
 
     private func finish() {

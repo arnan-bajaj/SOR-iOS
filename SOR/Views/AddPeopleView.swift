@@ -50,14 +50,14 @@ struct AddPeopleView: View {
         } label: {
             HStack(spacing: 12) {
                 if w.uid.isEmpty { Avatar(name: w.name, photoURL: "", size: 32) } else { PersonAvatar(id: w.uid, size: 32) }
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(w.name).foregroundStyle(.primary)
-                    if w.uid.isEmpty { Text("No board account").font(.caption).foregroundStyle(.secondary) }
+                    if w.uid.isEmpty { Text("No board account").type(.label).foregroundStyle(.secondary) }
                 }
-                if w.femaleAdult { Text("F").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }
+                if w.femaleAdult { Text("F").type(.label, .bold).foregroundStyle(.secondary) }
                 Spacer()
                 if busy.contains(w.key) { ProgressView() }
-                else { Image(systemName: on == nil ? "circle" : "checkmark.circle.fill").font(.title3).foregroundStyle(on == nil ? Color.secondary : Color.green) }
+                else { Image(systemName: on == nil ? "circle" : "checkmark.circle.fill").type(.title, .regular).foregroundStyle(on == nil ? Color.secondary : Color.green) }
             }
         }
         .disabled(busy.contains(w.key))

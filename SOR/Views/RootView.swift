@@ -130,6 +130,7 @@ struct MainTabs: View {
                 case let p where p.hasPrefix("task:"):
                     TaskDetailView(taskId: String(p.dropFirst(5))).navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
                 case "boardroom": BoardRoomView()
+                case "newtask": Color.clear.sheet(isPresented: .constant(true)) { NewTaskView(subteamId: "mech") }
                 case "analytics": AnalyticsView()
                 case "actions": ActionItemsView()
                 case "helper": HelperView(helper: Helper())

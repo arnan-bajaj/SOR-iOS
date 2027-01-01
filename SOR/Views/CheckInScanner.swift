@@ -20,10 +20,10 @@ struct CheckInSheet: View {
                         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.15)))
                         .frame(maxHeight: 380)
-                    Text("Point your camera at the QR code on the meeting-room Monitor.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Text("or type the code").font(.caption).foregroundStyle(.tertiary)
+                    Text("Point your camera at the QR code on the meeting-room Monitor.").type(.detail).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text("or type the code").type(.label).foregroundStyle(.tertiary)
                 } else {
-                    Text("Type the four digits under the QR code on the meeting-room Monitor.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text("Type the four digits under the QR code on the meeting-room Monitor.").type(.detail).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 HStack {
                     TextField("1234", text: $code)
@@ -36,7 +36,7 @@ struct CheckInSheet: View {
                         .onChange(of: code) { _, v in if v.filter(\.isNumber).count == 4 { submit(v) } }
                     if busy { ProgressView().padding(.leading, 8) }
                 }
-                Text("On time for the first 25 minutes of a meeting, Partial after that.").font(.footnote).foregroundStyle(.secondary)
+                Text("On time for the first 25 minutes of a meeting, Partial after that.").type(.note).foregroundStyle(.secondary)
                 Spacer()
             }
             .padding(24)

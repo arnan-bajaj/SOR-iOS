@@ -15,7 +15,7 @@ struct AnalyticsView: View {
             }
             .padding(.horizontal, 16).padding(.bottom, 32)
         }
-        .appBackground(Brand.teal)
+        .appBackground()
         .navigationTitle("Analytics")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -44,7 +44,7 @@ struct AnalyticsView: View {
             }
             weekly
             VStack(alignment: .leading, spacing: 8) {
-                Text("Scores").font(.headline)
+                Text("Scores").type(.heading)
                 // Plain rows, not Swift Charts: its name axis drew the names on top of the bars on a phone.
                 let top = Array(rows.prefix(15))
                 let best = max(top.map(\.score.score).max() ?? 1, 0.01)
@@ -53,7 +53,7 @@ struct AnalyticsView: View {
                         let mine = r.uid == model.uid
                         HStack(spacing: 8) {
                             Text(r.name.split(separator: " ").first.map(String.init) ?? r.name)
-                                .font(.caption.weight(mine ? .bold : .regular)).foregroundStyle(.secondary)
+                                .type(.label, mine ? .bold : .regular).foregroundStyle(.secondary)
                                 .lineLimit(1).minimumScaleFactor(0.7).frame(width: 76, alignment: .leading)
                             GeometryReader { g in
                                 Capsule().fill(Brand.wash(mine ? Brand.amber : Brand.teal))
@@ -62,7 +62,7 @@ struct AnalyticsView: View {
                             }
                             .frame(height: 16)
                             Text(r.score.score.formatted(.number.precision(.fractionLength(0...2))))
-                                .font(.caption.weight(.semibold)).monospacedDigit().frame(width: 40, alignment: .trailing)
+                                .type(.label, .semibold).monospacedDigit().frame(width: 40, alignment: .trailing)
                         }
                     }
                 }
@@ -70,16 +70,16 @@ struct AnalyticsView: View {
             }
             .padding(16).glass(24)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Leaderboard").font(.headline).padding(.bottom, 8)
+                Text("Leaderboard").type(.heading).padding(.bottom, 8)
                 ForEach(rows) { r in
                     HStack(spacing: 12) {
-                        Text("\(r.place)").font(.subheadline.weight(.bold)).monospacedDigit().frame(width: 26)
+                        Text("\(r.place)").type(.detail, .bold).monospacedDigit().frame(width: 26)
                             .foregroundStyle(r.place <= 3 ? [Color.yellow, .gray, .orange][r.place - 1] : .secondary)
                         PersonAvatar(id: r.uid, size: 28)
-                        Text(r.name).font(.subheadline.weight(r.uid == model.uid ? .bold : .regular))
+                        Text(r.name).type(.detail, r.uid == model.uid ? .bold : .regular)
                         Spacer()
-                        if r.score.unexcused > 0 { Text("\(r.score.unexcused)A").font(.caption.weight(.semibold)).foregroundStyle(.red) }
-                        Text(r.score.score.formatted(.number.precision(.fractionLength(0...2)))).font(.subheadline.weight(.semibold)).monospacedDigit()
+                        if r.score.unexcused > 0 { Text("\(r.score.unexcused)A").type(.label, .semibold).foregroundStyle(.red) }
+                        Text(r.score.score.formatted(.number.precision(.fractionLength(0...2)))).type(.detail, .semibold).monospacedDigit()
                     }
                     .padding(.vertical, 8)
                     if r.id != rows.last?.id { Divider().opacity(0.4) }
@@ -87,7 +87,7 @@ struct AnalyticsView: View {
             }
             .padding(16).glass(24)
             Text("Present counts 1, Partial ½, online a third; only counted meetings score, and the Board isn't ranked. The full grid and roster are on Meetings › Attendance.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .type(.note).foregroundStyle(.secondary)
         }
     }
 
@@ -101,7 +101,7 @@ struct AnalyticsView: View {
         }
         let points = byWeek.map { (week: $0.key, count: $0.value.count) }.sorted { $0.week < $1.week }.suffix(12)
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Check-ins by week").font(.headline)
+            Text("Check-ins by week").type(.heading)
             Chart(Array(points), id: \.week) { p in
                 AreaMark(x: .value("Week", p.week, unit: .weekOfYear), y: .value("Check-ins", p.count))
                     .foregroundStyle(LinearGradient(colors: [Brand.teal.opacity(0.5), Brand.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
@@ -129,7 +129,7 @@ struct AnalyticsView: View {
             StatTile(value: "\(recentlyDone.count)", label: "Done, 2 weeks", systemImage: "checkmark.circle.fill", color: .green)
         }
         VStack(alignment: .leading, spacing: 8) {
-            Text("By board").font(.headline)
+            Text("By board").type(.heading)
             // Plain rows with stacked segments (not Swift Charts, whose axis labels landed on the bars on a phone)
             let colors: [String: Color] = ["todo": Brand.blue, "doing": Brand.amber, "done": .green, "grants": Brand.violet]
             let rowsByBoard = model.boards.map { b in
@@ -140,7 +140,7 @@ struct AnalyticsView: View {
                 ForEach(rowsByBoard, id: \.0.id) { b, parts in
                     let total = parts.reduce(0) { $0 + $1.1 }
                     HStack(spacing: 8) {
-                        Text(b.name).font(.caption).foregroundStyle(.secondary)
+                        Text(b.name).type(.label).foregroundStyle(.secondary)
                             .lineLimit(1).minimumScaleFactor(0.7).frame(width: 96, alignment: .leading)
                         GeometryReader { g in
                             HStack(spacing: 2) {
@@ -152,7 +152,7 @@ struct AnalyticsView: View {
                             .frame(height: 12).frame(maxHeight: .infinity)
                         }
                         .frame(height: 16)
-                        Text("\(total)").font(.caption.weight(.semibold)).monospacedDigit().frame(width: 28, alignment: .trailing)
+                        Text("\(total)").type(.label, .semibold).monospacedDigit().frame(width: 28, alignment: .trailing)
                     }
                 }
                 HStack(spacing: 16) {
@@ -161,7 +161,7 @@ struct AnalyticsView: View {
                         HStack(spacing: 4) { Circle().fill(color).frame(width: 8, height: 8); Text(name) }
                     }
                 }
-                .font(.caption2).foregroundStyle(.secondary).padding(.top, 4)
+                .type(.label).foregroundStyle(.secondary).padding(.top, 4)
             }
         }
         .padding(16).glass(24)
@@ -169,13 +169,13 @@ struct AnalyticsView: View {
             .sorted { $0.value > $1.value }.prefix(10)
         if !owners.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Most on their plate").font(.headline).padding(.bottom, 8)
+                Text("Most on their plate").type(.heading).padding(.bottom, 8)
                 ForEach(Array(owners), id: \.key) { uid, n in
                     HStack(spacing: 12) {
                         PersonAvatar(id: uid, size: 28)
-                        Text(model.person(uid)?.name ?? "Someone").font(.subheadline)
+                        Text(model.person(uid)?.name ?? "Someone").type(.detail)
                         Spacer()
-                        Text("\(n) open").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
+                        Text("\(n) open").type(.detail, .semibold).monospacedDigit().foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 8)
                 }
@@ -204,14 +204,14 @@ struct HelperChatsView: View {
                         ForEach(days[day]!) { e in
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
-                                    Text(e.name.isEmpty ? "Someone" : e.name).font(.subheadline.weight(.semibold))
-                                    Text(Date(timeIntervalSince1970: e.at / 1000), format: .dateTime.hour().minute()).font(.caption).foregroundStyle(.secondary)
+                                    Text(e.name.isEmpty ? "Someone" : e.name).type(.detail, .semibold)
+                                    Text(Date(timeIntervalSince1970: e.at / 1000), format: .dateTime.hour().minute()).type(.label).foregroundStyle(.secondary)
                                     if e.status != 0 && e.status != 200 { Pill(text: "Error \(e.status)", tint: .red) }
                                 }
                                 if !e.said.isEmpty { Text(e.said) }
-                                if !e.reply.isEmpty { Text(e.reply).font(.subheadline).foregroundStyle(.secondary) }
-                                if !e.calls.isEmpty { Text("Suggested: \(e.calls.joined(separator: ", "))").font(.caption).foregroundStyle(Brand.violet) }
-                                if !e.error.isEmpty { Text(e.error).font(.caption).foregroundStyle(.red) }
+                                if !e.reply.isEmpty { Text(e.reply).type(.detail).foregroundStyle(.secondary) }
+                                if !e.calls.isEmpty { Text("Suggested: \(e.calls.joined(separator: ", "))").type(.label).foregroundStyle(Brand.violet) }
+                                if !e.error.isEmpty { Text(e.error).type(.label).foregroundStyle(.red) }
                             }
                             .padding(.vertical, 4)
                         }
@@ -227,7 +227,7 @@ struct HelperChatsView: View {
         }
         .searchable(text: $query, prompt: "Search by name or words")
         .scrollContentBackground(.hidden)
-        .appBackground(Brand.violet)
+        .appBackground()
         .navigationTitle("Helper Chats")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -270,10 +270,10 @@ struct SignupRecordsView: View {
     private func row(_ id: String, _ title: String, _ hint: String, _ icon: String, _ color: Color) -> some View {
         Button { get(id) } label: {
             HStack(spacing: 12) {
-                IconTile(systemImage: icon, color: color, size: 34)
+                IconTile(systemImage: icon, color: color, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).foregroundStyle(.primary)
-                    Text(hint).font(.caption).foregroundStyle(.secondary)
+                    Text(hint).type(.label).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if busy == id { ProgressView() }

@@ -37,12 +37,12 @@ struct TaskDetailView: View {
         return Form {
             Section {
                 TextField("Title", text: $title, axis: .vertical)
-                    .font(.title3.weight(.semibold))
+                    .type(.title)
                     .focused($focus, equals: .title)
                     .disabled(!edit)
                     .onSubmit { saveTitle(t) }
                 if let s = model.subteam(t.subteamId) {
-                    HStack(spacing: 8) { SubteamDot(color: s.color); Text(s.name).foregroundStyle(.secondary) }.font(.subheadline)
+                    HStack(spacing: 8) { SubteamDot(color: s.color); Text(s.name).foregroundStyle(.secondary) }.type(.detail)
                 }
             }
             .listRowBackground(Color.row)
@@ -125,7 +125,7 @@ struct TaskDetailView: View {
                     .tint(.orange)
                 if !plan {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Definition of done").font(.caption).foregroundStyle(.secondary)
+                        Text("Definition of done").type(.label).foregroundStyle(.secondary)
                         TextField("How will you know this is finished?", text: $dod, axis: .vertical).focused($focus, equals: .dod)
                     }
                 }
@@ -188,8 +188,8 @@ struct TaskDetailView: View {
                         PersonAvatar(id: c.authorId, size: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
-                                Text(model.person(c.authorId)?.name ?? "Someone").font(.subheadline.weight(.semibold))
-                                Text(Date(timeIntervalSince1970: c.createdAt / 1000), format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                                Text(model.person(c.authorId)?.name ?? "Someone").type(.detail, .semibold)
+                                Text(Date(timeIntervalSince1970: c.createdAt / 1000), format: .relative(presentation: .named)).type(.label).foregroundStyle(.secondary)
                             }
                             Text(c.body)
                         }
@@ -199,14 +199,14 @@ struct TaskDetailView: View {
                     }
                 }
                 if shown.count < comments.count {
-                    Text("Comments from people you blocked are hidden.").font(.caption).foregroundStyle(.secondary)
+                    Text("Comments from people you blocked are hidden.").type(.label).foregroundStyle(.secondary)
                 }
                 if edit {
                     HStack(alignment: .bottom) {
                         TextField("Write a comment", text: $comment, axis: .vertical).focused($focus, equals: .comment)
                         Button {
                             send(t)
-                        } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
+                        } label: { Image(systemName: "arrow.up.circle.fill").type(.title, .regular) }
                             .disabled(comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending)
                     }
                 }
@@ -292,7 +292,7 @@ struct TaskDetailView: View {
     private func taskLink(_ d: TaskItem) -> some View {
         NavigationLink(value: d) {
             Label(d.title, systemImage: model.isDone(d) ? "checkmark.circle.fill" : model.isLate(d) ? "exclamationmark.circle.fill" : "circle")
-                .foregroundStyle(model.isDone(d) ? .secondary : .primary).font(.subheadline)
+                .foregroundStyle(model.isDone(d) ? .secondary : .primary).type(.detail)
         }
     }
 
@@ -302,7 +302,7 @@ struct TaskDetailView: View {
             Toggle(isOn: Binding(get: { t.isGoal }, set: { model.update(t, ["isGoal": $0]) })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("This is an overall goal")
-                    Text("It's done automatically once every task in it is done.").font(.caption).foregroundStyle(.secondary)
+                    Text("It's done automatically once every task in it is done.").type(.label).foregroundStyle(.secondary)
                 }
             }
             .disabled(!edit)
@@ -310,10 +310,10 @@ struct TaskDetailView: View {
                 let parts = t.childIds.compactMap { model.task($0) }
                 if !parts.isEmpty {
                     let done = parts.filter { model.isDone($0) }.count
-                    ProgressView(value: Double(done), total: Double(parts.count)) { Text("\(done) of \(parts.count) done").font(.caption) }
+                    ProgressView(value: Double(done), total: Double(parts.count)) { Text("\(done) of \(parts.count) done").type(.label) }
                     ForEach(parts) { p in
                         NavigationLink(value: p) {
-                            Label(p.title, systemImage: model.isDone(p) ? "checkmark.circle.fill" : "circle").font(.subheadline)
+                            Label(p.title, systemImage: model.isDone(p) ? "checkmark.circle.fill" : "circle").type(.detail)
                         }
                     }
                 }
@@ -323,14 +323,14 @@ struct TaskDetailView: View {
                 Toggle(isOn: Binding(get: { model.isMilestone(t) }, set: { model.update(t, ["milestone": $0]) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("This is a milestone")
-                        Text("It sits in the board's Milestones, with a project manager. Everyday tasks stay in the columns.").font(.caption).foregroundStyle(.secondary)
+                        Text("It sits in the board's Milestones, with a project manager. Everyday tasks stay in the columns.").type(.label).foregroundStyle(.secondary)
                     }
                 }
                 .disabled(!edit)
             }
             let partOf = model.tasks.filter { $0.isGoal && $0.childIds.contains(t.id) }
             ForEach(partOf) { g in
-                NavigationLink(value: g) { Label("Part of goal: \(g.title)", systemImage: "target").font(.subheadline) }
+                NavigationLink(value: g) { Label("Part of goal: \(g.title)", systemImage: "target").type(.detail) }
             }
         }
         .listRowBackground(Color.row)
@@ -439,9 +439,9 @@ struct TaskPicker: View {
                     } label: {
                         HStack(spacing: 8) {
                             SubteamDot(color: model.subteam(t.subteamId)?.color ?? .gray)
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(t.title).foregroundStyle(.primary)
-                                Text([model.subteam(t.subteamId)?.name ?? "", model.columnName(t.columnId)].joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                                Text([model.subteam(t.subteamId)?.name ?? "", model.columnName(t.columnId)].joined(separator: " · ")).type(.label).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if selected.contains(t.id) { Image(systemName: "checkmark").foregroundStyle(Color.accentColor).fontWeight(.semibold) }

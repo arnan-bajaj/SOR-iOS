@@ -37,7 +37,7 @@ struct ReportSheet: View {
                 }
                 Section {
                     Text("Reports go to the team's Board, who review them within a day and remove anything that breaks the team's rules. In an emergency, tell a mentor right away.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .type(.note).foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear)
             }
@@ -133,7 +133,7 @@ struct ReportsView: View {
             ForEach(list) { r in row(r) }
             Section {
                 Text("Anyone on the team can report a comment, photo, Board channel message or task by long-pressing it. Remove takes it down for everyone; Dismiss keeps it.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .type(.note).foregroundStyle(.secondary)
             }
             .listRowBackground(Color.clear)
         }
@@ -147,18 +147,18 @@ struct ReportsView: View {
     private func row(_ r: Report) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(r.kindLabel).font(.caption.weight(.bold)).foregroundStyle(.secondary).textCase(.uppercase)
+                Text(r.kindLabel).type(.eyebrow).foregroundStyle(.secondary)
                 Spacer()
-                Text(Date(timeIntervalSince1970: r.createdAt / 1000), format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                Text(Date(timeIntervalSince1970: r.createdAt / 1000), format: .relative(presentation: .named)).type(.label).foregroundStyle(.secondary)
             }
-            Text(r.reason).font(.headline)
+            Text(r.reason).type(.heading)
             if !r.text.isEmpty {
-                Text(r.text).font(.subheadline).padding(8).frame(maxWidth: .infinity, alignment: .leading)
+                Text(r.text).type(.detail).padding(8).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.row, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             Text("By \(r.authorName.isEmpty ? "someone" : r.authorName) · reported by \(r.reporterName.isEmpty ? "someone" : r.reporterName)")
-                .font(.caption).foregroundStyle(.secondary)
-            if !r.note.isEmpty { Text("“\(r.note)”").font(.caption).italic() }
+                .type(.label).foregroundStyle(.secondary)
+            if !r.note.isEmpty { Text("“\(r.note)”").type(.label).italic() }
             if r.isOpen {
                 HStack {
                     if !r.taskId.isEmpty {
@@ -170,10 +170,10 @@ struct ReportsView: View {
                         Button("Remove", role: .destructive) { Task { await model.removeReported(r) } }.buttonStyle(.borderedProminent).tint(.red)
                     }
                 }
-                .font(.subheadline)
+                .type(.detail)
             } else {
                 Text("\(r.status == "removed" ? "Removed" : "Dismissed")\(r.resolvedByName.isEmpty ? "" : " by \(r.resolvedByName)")")
-                    .font(.caption.weight(.semibold)).foregroundStyle(r.status == "removed" ? .red : .secondary)
+                    .type(.label, .semibold).foregroundStyle(r.status == "removed" ? .red : .secondary)
             }
         }
         .padding(.vertical, 4)

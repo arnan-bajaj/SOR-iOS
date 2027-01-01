@@ -25,7 +25,7 @@ struct HelperView: View {
                             if consented { intro } else { consent }
                             ForEach(helper.items) { item in row(item).id(item.id) }
                             if helper.busy {
-                                HStack(spacing: 8) { ProgressView(); Text("Thinking…").foregroundStyle(.secondary) }.font(.subheadline).id("busy")
+                                HStack(spacing: 8) { ProgressView(); Text("Thinking…").foregroundStyle(.secondary) }.type(.detail).id("busy")
                             }
                         }
                         .padding(16)
@@ -36,7 +36,7 @@ struct HelperView: View {
                 }
                 if consented { composer }
             }
-            .appBackground(Brand.violet)
+            .appBackground()
             .navigationTitle("Helper")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -65,13 +65,13 @@ struct HelperView: View {
     private var consent: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                IconTile(systemImage: "sparkles", color: Brand.violet, size: 30)
-                Text("Before you use the helper").font(.headline)
+                IconTile(systemImage: "sparkles", color: Brand.violet, size: 32)
+                Text("Before you use the helper").type(.heading)
             }
             Text("The helper runs on **Google Gemini**, outside the team. It sends Google what you type, your name, and the board's open tasks, people, upcoming meetings and action items.")
-                .font(.subheadline)
+                .type(.detail)
             Text("Never emails, attendance, private answers or anything confidential. See the Privacy Policy.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .type(.note).foregroundStyle(.secondary)
             HStack {
                 Button("Not now") { model.showHelper = false }.buttonStyle(.bordered)
                 Spacer()
@@ -90,22 +90,22 @@ struct HelperView: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                IconTile(systemImage: "sparkles", color: Brand.violet, size: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Ask about the board").font(.headline)
-                    Text(model.canEdit ? "Or tell it what to change. Nothing changes until you tap Do it." : "Tasks, meetings, who's on what.").font(.caption).foregroundStyle(.secondary)
+                IconTile(systemImage: "sparkles", color: Brand.violet, size: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ask about the board").type(.heading)
+                    Text(model.canEdit ? "Or tell it what to change. Nothing changes until you tap Do it." : "Tasks, meetings, who's on what.").type(.label).foregroundStyle(.secondary)
                 }
             }
             Text("This runs on the team's own Gemini key, so we ask that you don't misuse it. It can also get things wrong.")
-                .font(.caption).foregroundStyle(.secondary)
-            if !helper.off.isEmpty { Label(helper.off, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.orange) }
+                .type(.label).foregroundStyle(.secondary)
+            if !helper.off.isEmpty { Label(helper.off, systemImage: "exclamationmark.circle").type(.label).foregroundStyle(.orange) }
             if helper.items.isEmpty {
                 FlowLayout(spacing: 8, lineSpacing: 8) {
                     ForEach(suggestions, id: \.self) { s in
                         Button {
                             if s.hasSuffix("…") { text = String(s.dropLast()); typing = true } else { helper.send(s) }
                         } label: {
-                            Text(s).font(.subheadline).padding(.horizontal, 12).padding(.vertical, 8).glass(16, tint: Brand.violet)
+                            Text(s).type(.detail).padding(.horizontal, 12).padding(.vertical, 8).glass(16, tint: Brand.violet)
                         }
                         .buttonStyle(.plain)
                     }
@@ -134,9 +134,9 @@ struct HelperView: View {
                 Spacer(minLength: 40)
             }
         case .note(_, let t):
-            Label(t, systemImage: "arrow.up.forward.app").font(.caption).foregroundStyle(.secondary)
+            Label(t, systemImage: "arrow.up.forward.app").type(.label).foregroundStyle(.secondary)
         case .error(_, let t):
-            Label(t, systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(.orange)
+            Label(t, systemImage: "exclamationmark.triangle.fill").type(.detail).foregroundStyle(.orange)
         case .card(let id):
             if let c = helper.cards[id] { card(id, c.plan, c.state) }
         }
@@ -144,9 +144,9 @@ struct HelperView: View {
 
     private func card(_ id: UUID, _ plan: Helper.Plan, _ state: Helper.CardState) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(plan.title.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Brand.violet).tracking(0.5)
-            Text(plan.head).font(.headline)
-            ForEach(plan.lines.filter { !$0.isEmpty }, id: \.self) { Text($0).font(.subheadline).foregroundStyle(.secondary) }
+            Text(plan.title.uppercased()).type(.label, .bold).foregroundStyle(Brand.violet).tracking(0.5)
+            Text(plan.head).type(.heading)
+            ForEach(plan.lines.filter { !$0.isEmpty }, id: \.self) { Text($0).type(.detail).foregroundStyle(.secondary) }
             switch state {
             case .ask:
                 HStack {
@@ -158,12 +158,12 @@ struct HelperView: View {
             case .doing: ProgressView()
             case .done:
                 HStack {
-                    Label("Done", systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.subheadline.weight(.semibold))
+                    Label("Done", systemImage: "checkmark.circle.fill").foregroundStyle(.green).type(.detail, .semibold)
                     Spacer()
-                    if let p = plan.path { Button("Open") { helper.onOpen?(p) }.font(.subheadline) }
+                    if let p = plan.path { Button("Open") { helper.onOpen?(p) }.type(.detail) }
                 }
-            case .no: Label("You said no", systemImage: "xmark.circle").font(.subheadline).foregroundStyle(.secondary)
-            case .failed(let msg): Label(msg, systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(.orange)
+            case .no: Label("You said no", systemImage: "xmark.circle").type(.detail).foregroundStyle(.secondary)
+            case .failed(let msg): Label(msg, systemImage: "exclamationmark.triangle.fill").type(.detail).foregroundStyle(.orange)
             }
         }
         .padding(16)
@@ -177,7 +177,7 @@ struct HelperView: View {
                 .lineLimit(1...5).focused($typing)
                 .padding(.horizontal, 16).padding(.vertical, 8).glass(24)
                 .onSubmit(send)
-            Button(action: send) { Image(systemName: "arrow.up.circle.fill").font(.system(size: 34)).symbolRenderingMode(.hierarchical).foregroundStyle(Brand.violet) }
+            Button(action: send) { Image(systemName: "arrow.up.circle.fill").glyph(.action).symbolRenderingMode(.hierarchical).foregroundStyle(Brand.violet) }
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -196,15 +196,15 @@ struct HelperButton: View {
     var body: some View {
         Button { model.showHelper = true } label: {
             if Look.isMetal {
-                Image(systemName: "sparkles").font(.system(size: 16, weight: .semibold))
+                Image(systemName: "sparkles").glyph(.button, .semibold)
                     .foregroundStyle(Color(red: 0.914, green: 0.914, blue: 0.925))
                     .frame(width: 35, height: 35)
                     .background(Circle().fill(LinearGradient(colors: [Color(white: 0.125), .black], startPoint: .top, endPoint: .bottom)))
                     .metalRing(width: 2.5)
             } else {
-                Image(systemName: "sparkles").font(.system(size: 17, weight: .semibold))
+                Image(systemName: "sparkles").glyph(.button, .semibold)
                     .foregroundStyle(Brand.violet)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .glass(24, tint: Brand.violet)
             }
         }

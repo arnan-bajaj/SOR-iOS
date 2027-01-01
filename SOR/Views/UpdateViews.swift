@@ -10,12 +10,12 @@ struct UpdateRequiredView: View {
         ZStack {
             AppBackground()
             VStack(spacing: 16) {
-                Image(systemName: "arrow.down.app.fill").font(.system(size: 52)).foregroundStyle(Brand.blue)
-                Text("Update required").font(.title2.bold())
+                Image(systemName: "arrow.down.app.fill").glyph(.poster).foregroundStyle(Brand.blue)
+                Text("Update required").type(.title)
                 Text(r.message.isEmpty ? "Please update the SOR Team Board to keep using it." : r.message)
                     .multilineTextAlignment(.center).foregroundStyle(.secondary)
-                Text("You have \(AppModel.appVersion). You need \(r.minIos) or newer.").font(.footnote).foregroundStyle(.secondary)
-                if !r.byName.isEmpty { Text("Update published by \(r.byName)").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+                Text("You have \(AppModel.appVersion). You need \(r.minIos) or newer.").type(.note).foregroundStyle(.secondary)
+                if !r.byName.isEmpty { Text("Update published by \(r.byName)").type(.note).foregroundStyle(.secondary).multilineTextAlignment(.center) }
                 Button {
                     openURL(URL(string: r.iosUrl.isEmpty ? AppModel.appStoreURL : r.iosUrl) ?? AppModel.site)
                 } label: { Text("Update").frame(maxWidth: 240) }
@@ -23,7 +23,7 @@ struct UpdateRequiredView: View {
                 if model.isOwner {
                     Button("Cancel this request", role: .destructive) { Task { await model.clearUpdateRequest() } }
                         .padding(.top, 8)
-                    Text("Only you two see this button.").font(.caption2).foregroundStyle(.secondary)
+                    Text("Only you two see this button.").type(.label).foregroundStyle(.secondary)
                 }
             }
             .padding(32)
@@ -49,7 +49,7 @@ struct RequireUpdateView: View {
             Section {
                 if r.active {
                     Label("Active: iPhone \(r.minIos), Android \(r.minAndroid)", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                    if !r.byName.isEmpty { Text("Requested by \(r.byName)").font(.footnote).foregroundStyle(.secondary) }
+                    if !r.byName.isEmpty { Text("Requested by \(r.byName)").type(.note).foregroundStyle(.secondary) }
                     Button("Cancel the Request", role: .destructive) { Task { await model.clearUpdateRequest() } }
                 } else {
                     Text("No update is required right now.").foregroundStyle(.secondary)
@@ -168,10 +168,10 @@ struct OnlineNowView: View {
                 Circle().fill(live ? Color.green : Color.gray.opacity(0.4)).frame(width: 9, height: 9)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.name.isEmpty ? "Someone" : p.name)
-                    Text("\(p.platformLabel) \(p.version)\(p.reportsMinutes ? "" : " · older version")").font(.caption).foregroundStyle(.secondary)
+                    Text("\(p.platformLabel) \(p.version)\(p.reportsMinutes ? "" : " · older version")").type(.label).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if !live { Text(Date(timeIntervalSince1970: p.lastSeen / 1000), style: .relative).font(.caption).foregroundStyle(.secondary) }
+                if !live { Text(Date(timeIntervalSince1970: p.lastSeen / 1000), style: .relative).type(.label).foregroundStyle(.secondary) }
             }
         }
     }
@@ -208,7 +208,7 @@ struct PresenceDetailView: View {
             Section("Last 14 Days (minutes open)") {
                 ForEach(recent, id: \.0) { d, m in
                     HStack {
-                        Text(d).font(.subheadline.monospacedDigit())
+                        Text(d).type(.detail).monospacedDigit()
                         Spacer()
                         Text(m == 0 ? "—" : "\(m)").foregroundStyle(.secondary)
                     }

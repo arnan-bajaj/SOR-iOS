@@ -117,11 +117,11 @@ private struct TakePage: View {
             } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(sh.title).font(.headline).foregroundStyle(.primary).lineLimit(1)
-                        Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(sh.title).type(.heading).foregroundStyle(.primary).lineLimit(1)
+                        Text(detail).type(.label).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.up.chevron.down").type(.label, .semibold).foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 52)
                 .background(Color.row, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -131,7 +131,7 @@ private struct TakePage: View {
             Button { picked = shifts[i - 1].id } label: { Image(systemName: "chevron.right").frame(width: 36, height: 52) }
                 .disabled(i == 0).accessibilityLabel("Meeting after")
         }
-        .font(.body.weight(.semibold))
+        .type(.heading)
     }
 }
 
@@ -178,16 +178,16 @@ private struct ShiftBody: View {
             if let c = checkIn {
                 Text(c.code).type(.figure)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Check-in code").font(.subheadline.weight(.semibold))
+                    Text("Check-in code").type(.detail, .semibold)
                     Text("Present until \(Date(timeIntervalSince1970: (shift.start + AppModel.partialAfterMin * 60_000) / 1000).formatted(date: .omitted, time: .shortened)), Partial after.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .type(.label).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("New code") { Task { checkIn = await model.startCheckIn(shift) } }.buttonStyle(.bordered)
             } else {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Let everyone check themselves in").font(.subheadline.weight(.semibold))
-                    Text("Students and adults scan or type a code.").font(.caption).foregroundStyle(.secondary)
+                    Text("Let everyone check themselves in").type(.detail, .semibold)
+                    Text("Students and adults scan or type a code.").type(.label).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("Start") { Task { checkIn = await model.startCheckIn(shift) } }.buttonStyle(.borderedProminent)
@@ -208,12 +208,12 @@ private struct PersonRow: View {
         let rec = model.markRecord(shift, who)
         HStack(spacing: 12) {
             if who.uid.isEmpty { Avatar(name: who.name, photoURL: "", size: 32) } else { PersonAvatar(id: who.uid, size: 32) }
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(who.name)
                 let note = [who.kind == "parent" ? "Parent" : who.kind == "mentor" ? "Mentor" : "",
                             rec?.source == "self" ? "Checked in at \(Date(timeIntervalSince1970: rec!.at / 1000).formatted(date: .omitted, time: .shortened))" : rec?.source == "noshow" ? "Signed up but didn't come" : ""]
                     .filter { !$0.isEmpty }.joined(separator: " · ")
-                if !note.isEmpty { Text(note).font(.caption).foregroundStyle(.secondary) }
+                if !note.isEmpty { Text(note).type(.label).foregroundStyle(.secondary) }
             }
             Spacer()
             if let st {
@@ -221,7 +221,7 @@ private struct PersonRow: View {
             } else {
                 Button { Task { await model.setMarks(shift, [who], .present) } } label: { Text("Present") }
                     .buttonStyle(.bordered).tint(.green)
-                menu { Image(systemName: "ellipsis.circle").font(.title3) }
+                menu { Image(systemName: "ellipsis.circle").type(.title, .regular) }
             }
         }
         .buttonStyle(.borderless)
@@ -258,13 +258,13 @@ private struct StudentsGridPage: View {
                     ForEach(rows, id: \.0.key) { w, marks, s in
                         HStack(spacing: 0) {
                             Text(w.name).lineLimit(1).frame(width: 130, alignment: .leading).padding(.leading, 16)
-                            Text(s.score.formatted(.number.precision(.fractionLength(0...2)))).font(.subheadline.weight(.semibold)).monospacedDigit().frame(width: 52)
-                            Text("\(s.unexcused)").font(.subheadline).foregroundStyle(s.unexcused > 0 ? .red : .secondary).frame(width: 40)
+                            Text(s.score.formatted(.number.precision(.fractionLength(0...2)))).type(.detail, .semibold).monospacedDigit().frame(width: 52)
+                            Text("\(s.unexcused)").type(.detail).foregroundStyle(s.unexcused > 0 ? .red : .secondary).frame(width: 40)
                             ForEach(shifts) { sh in
                                 let st = marks[sh.id]
                                 Button { cell = (sh, w) } label: {
                                     Circle().fill(st?.tint.opacity(0.25) ?? Color.secondary.opacity(0.1)).frame(width: 28, height: 28)
-                                        .overlay { if let st { Text(st.short).font(.caption.weight(.bold)).foregroundStyle(st.tint) } }
+                                        .overlay { if let st { Text(st.short).type(.label, .bold).foregroundStyle(st.tint) } }
                                         .frame(width: 44, height: 40).contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
@@ -280,13 +280,13 @@ private struct StudentsGridPage: View {
                         Text("Unex.").frame(width: 40)
                         ForEach(shifts) { sh in
                             VStack(spacing: 0) {
-                                Text(Day.date(sh.date)?.formatted(.dateTime.month(.defaultDigits).day()) ?? sh.date).font(.caption.weight(.semibold))
-                                Text(sh.online ? "⅓" : sh.weight > 1 ? "×\(Int(sh.weight))" : " ").font(.caption2)
+                                Text(Day.date(sh.date)?.formatted(.dateTime.month(.defaultDigits).day()) ?? sh.date).type(.label, .semibold)
+                                Text(sh.online ? "⅓" : sh.weight > 1 ? "×\(Int(sh.weight))" : " ").type(.label)
                             }
                             .opacity(sh.counted ? 1 : 0.4).frame(width: 44)
                         }
                     }
-                    .font(.caption).foregroundStyle(.secondary).frame(height: 36).background(.bar)
+                    .type(.label).foregroundStyle(.secondary).frame(height: 36).background(.bar)
                 }
             }
             .padding(.bottom, 24)
@@ -320,14 +320,14 @@ private struct RosterPage: View {
                     ForEach(rows) { r in
                         Button { editing = r } label: {
                             HStack {
-                                VStack(alignment: .leading, spacing: 1) {
+                                VStack(alignment: .leading, spacing: 2) {
                                     Text(r.name).foregroundStyle(.primary)
                                     let account = r.uid.isEmpty ? nil : model.person(r.uid)
-                                    Text(account.map { "Board account: \($0.name)" } ?? "No board account").font(.caption).foregroundStyle(.secondary)
+                                    Text(account.map { "Board account: \($0.name)" } ?? "No board account").type(.label).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 if r.female && kind != "student" { Pill(text: "Female adult") }
-                                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                                Image(systemName: "chevron.right").type(.label, .semibold).foregroundStyle(.tertiary)
                             }
                         }
                     }

@@ -50,7 +50,7 @@ struct ActionItemsView: View {
         .sheet(isPresented: $adding) { NewActionItemView(track: boardRoom ? .board : track, confidential: boardRoom) }
         .onAppear { if !started { started = true; track = startTrack } }
         if embedded { page } else {
-            page.appBackground(Brand.teal)
+            page.appBackground()
                 .navigationTitle(boardRoom ? "Board Room" : "Action Items")
                 .navigationBarTitleDisplayMode(.inline)
         }
@@ -93,8 +93,8 @@ struct ActionItemRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Button { model.setDone(item, !item.done) } label: {
-                Image(systemName: item.done ? "checkmark.circle.fill" : "circle").font(.title3)
-                    .foregroundStyle(item.done ? .green : .secondary)
+                Image(systemName: item.done ? "checkmark.circle.fill" : "circle").type(.title, .regular)
+                    .foregroundStyle(item.done ? .green : .secondary).besideFirstLine()
             }
             .buttonStyle(.borderless) // its own tap, separate from opening the item
             .disabled(!model.canChange(item))
@@ -103,7 +103,7 @@ struct ActionItemRow: View {
                 HStack(spacing: 8) {
                     if !item.ownerUids.isEmpty {
                         AvatarStack(ids: item.ownerUids, size: 18)
-                        Text(item.ownerUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                        Text(item.ownerUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).type(.label).foregroundStyle(.secondary)
                     }
                     DuePill(iso: item.dueDate, done: item.done)
                 }
@@ -129,7 +129,7 @@ struct NewActionItemView: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("What needs doing?", text: $text, axis: .vertical).font(.title3).focused($focused)
+                TextField("What needs doing?", text: $text, axis: .vertical).type(.title).focused($focused)
                 if !confidential {
                     Picker("Meeting", selection: $track) { ForEach(Track.allCases.filter { $0 != .ops }) { Text($0.label).tag($0) } }
                 }
@@ -144,7 +144,7 @@ struct NewActionItemView: View {
                 if hasDue { DatePicker("Due", selection: $due, displayedComponents: .date) }
                 Section {
                     Text("It's filed under today's meeting.\(confidential ? " Confidential: only the Board and lead mentors see it." : "")")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .type(.note).foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear)
             }
@@ -191,7 +191,7 @@ struct ArchiveView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(t.title)
                         if let s = model.subteam(t.subteamId) {
-                            HStack(spacing: 4) { SubteamDot(color: s.color, size: 7); Text(s.name) }.font(.caption).foregroundStyle(.secondary)
+                            HStack(spacing: 4) { SubteamDot(color: s.color, size: 7); Text(s.name) }.type(.label).foregroundStyle(.secondary)
                         }
                     }
                     Spacer()

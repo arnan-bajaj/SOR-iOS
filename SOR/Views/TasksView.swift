@@ -8,8 +8,8 @@ struct TasksView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            HeroPage(color: Brand.blue) {
-                TabHero(eyebrow: model.currentSeason.name, title: "Tasks", detail: summary, color: Brand.blue, symbol: "checklist")
+            HeroPage {
+                TabHero(eyebrow: model.currentSeason.name, title: "Tasks", detail: summary)
             } content: {
                 mine
                 RowGroup {
@@ -75,10 +75,11 @@ struct BoardRow: View {
     var body: some View {
         HStack(spacing: 12) {
             IconTile(systemImage: systemImage ?? "square.grid.2x2.fill", color: color, size: 32)
-            Text(name).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+            Text(name).type(.body, .medium).multilineTextAlignment(.leading)
             Spacer()
             if count > 0 { Text("\(count)").foregroundStyle(.secondary).monospacedDigit() }
         }
+        .preference(key: RowIcon.self, value: RowIcon.tile)
     }
 }
 
@@ -127,7 +128,7 @@ struct BoardView: View {
             .scrollIndicators(.hidden)
             .scrollPosition(id: Binding(get: { columnId.isEmpty ? nil : columnId }, set: { if let id = $0 { columnId = id } }))
         }
-        .appBackground(board?.color ?? Brand.blue)
+        .appBackground()
         .navigationTitle(isMine ? "My Work" : board?.name ?? "Board")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -141,7 +142,7 @@ struct BoardView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { creating = true } label: {
                             if Look.isMetal {
-                                Image(systemName: "plus").font(.system(size: 14, weight: .bold))
+                                Image(systemName: "plus").glyph(.button, .bold)
                                     .foregroundStyle(Color(red: 0.914, green: 0.914, blue: 0.925))
                                     .frame(width: 28, height: 28)
                                     .background(Circle().fill(LinearGradient(colors: [Color(white: 0.125), .black], startPoint: .top, endPoint: .bottom)))
@@ -179,7 +180,7 @@ struct BoardView: View {
                             Text(c.name)
                             Text("\(c.id == Self.milestones.id ? openMilestones : tasks(in: c.id).count)").foregroundStyle(on ? .white.opacity(0.8) : .secondary).monospacedDigit()
                         }
-                        .font(.subheadline.weight(.semibold))
+                        .type(.detail, .semibold)
                         .padding(.horizontal, 16).padding(.vertical, 8)
                         .foregroundStyle(on ? .white : statusColor(c.id))
                         .background(on ? statusColor(c.id) : Color.card, in: Capsule())
@@ -293,9 +294,9 @@ struct TaskRow: View {
                 }
             } label: {
                 Image(systemName: done ? "checkmark.circle.fill" : model.onPlan(task) ? "flag.circle" : "circle")
-                    .font(.system(size: 24, weight: .regular))
+                    .glyph(.mark)
                     .foregroundStyle(done ? .green : tint)
-                    .symbolEffect(.bounce, value: done)
+                    .symbolEffect(.bounce, value: done).besideFirstLine()
             }
             .buttonStyle(.plain)
             .disabled(!model.canEdit)
@@ -303,14 +304,14 @@ struct TaskRow: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 8) {
-                    Text(task.title).font(.body.weight(.semibold)).strikethrough(done, color: .secondary)
+                    Text(task.title).type(.heading).strikethrough(done, color: .secondary)
                         .foregroundStyle(done ? .secondary : .primary).multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
-                    if !task.assigneeUids.isEmpty { AvatarStack(ids: task.assigneeUids) }
+                    if !task.assigneeUids.isEmpty { AvatarStack(ids: task.assigneeUids).besideFirstLine() }
                 }
                 FlowLayout(spacing: 8, lineSpacing: 8) {
                     if showBoard, let s = model.subteam(task.subteamId) {
-                        HStack(spacing: 4) { SubteamDot(color: s.color, size: 7); Text(s.name) }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        HStack(spacing: 4) { SubteamDot(color: s.color, size: 7); Text(s.name) }.type(.label, .medium).foregroundStyle(.secondary)
                     }
                     if showBoard, model.onPlan(task) { Pill(text: task.isGoal ? "Goal" : "Milestone", systemImage: "flag", tint: .indigo) }
                     if task.priority == .high || task.priority == .critical { Pill(text: task.priority.label, systemImage: "exclamationmark", tint: task.priority.tint) }

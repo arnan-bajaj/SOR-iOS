@@ -42,14 +42,14 @@ struct SeasonTimelineView: View {
                     showPicker(plan)
                     if sections.isEmpty {
                         Text(show == "mine" ? "Nothing on the timeline has your name on it." : "This subteam has nothing on the timeline.")
-                            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(24).glass(16)
+                            .type(.detail).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(24).glass(16)
                     } else { PlanList(plan: plan, sections: sections, sheet: $sheet) }
                     webPlan
                 }
             }
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 32)
         }
-        .appBackground(Brand.violet)
+        .appBackground()
         .navigationTitle("Timeline")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -85,10 +85,10 @@ struct SeasonTimelineView: View {
     @ViewBuilder private func fixes(_ plan: SeasonPlan, _ list: [SeasonPlan.Row]) -> some View {
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
-                Text("\(count(list.count, "thing")) to fix").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                Text("\(count(list.count, "thing")) to fix").type(.note, .semibold).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
                 ForEach(allFixes ? list : Array(list.prefix(1))) { fix(plan, $0) } // one, so the plan itself is in sight
                 if list.count > 1 {
-                    Button(allFixes ? "Show fewer" : "Show all \(list.count)") { allFixes.toggle() }.font(.subheadline.weight(.semibold)).padding(.leading, 32)
+                    Button(allFixes ? "Show fewer" : "Show all \(list.count)") { allFixes.toggle() }.type(.detail, .semibold).padding(.leading, 32)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(16).glass(16)
@@ -103,8 +103,8 @@ struct SeasonTimelineView: View {
                 HStack(alignment: .top, spacing: 8) {
                     KindIcon(kind: s.kind)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(said.what).font(.subheadline.weight(.semibold))
-                        Text(said.why).font(.footnote).foregroundStyle(.secondary)
+                        Text(said.what).type(.detail, .semibold)
+                        Text(said.why).type(.note).foregroundStyle(.secondary)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
@@ -119,7 +119,7 @@ struct SeasonTimelineView: View {
                         Button("New date") { sheet = .date(r) }
                     }
                 }
-                .font(.subheadline.weight(.semibold)).buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary).padding(.leading, 32)
+                .type(.detail, .semibold).buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary).padding(.leading, 32)
             }
         }
     }
@@ -150,7 +150,7 @@ struct SeasonTimelineView: View {
 
     private func undoBar(_ n: ChangeNote) -> some View {
         HStack(spacing: 12) {
-            Text(n.text).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+            Text(n.text).type(.detail).frame(maxWidth: .infinity, alignment: .leading)
             Button("Undo") { model.apply(n.changes, undo: true); note = nil }.fontWeight(.semibold)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
@@ -173,9 +173,9 @@ struct SeasonTimelineView: View {
             }
         } label: {
             HStack {
-                Text(label).font(.subheadline.weight(.semibold))
+                Text(label).type(.detail, .semibold)
                 Spacer()
-                Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.secondary)
+                Image(systemName: "chevron.up.chevron.down").type(.note).foregroundStyle(.secondary)
             }
             .foregroundStyle(.primary).padding(.horizontal, 16).padding(.vertical, 12).contentShape(Rectangle()).glass(16)
         }
@@ -187,10 +187,10 @@ struct SeasonTimelineView: View {
 
     private var empty: some View {
         VStack(spacing: 12) {
-            Image(systemName: "flag").font(.largeTitle).foregroundStyle(.secondary)
-            Text("No plan for \(model.currentSeason.name) yet").font(.headline)
+            Image(systemName: "flag").type(.display, .regular).foregroundStyle(.secondary)
+            Text("No plan for \(model.currentSeason.name) yet").type(.heading)
             Text(model.canEdit ? "A plan is a few goals, each with the milestones to get there. Add the first goal." : "The team's goals show up here once they're added.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .type(.detail).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if model.canEdit { Button("Add a goal") { sheet = .goal }.buttonStyle(.borderedProminent).padding(.top, 4) }
             webPlan
         }
@@ -204,7 +204,7 @@ struct SeasonTimelineView: View {
                 Text("The kickoff plan and Replace plan are at the bottom of the website's Timeline.").foregroundStyle(.secondary).multilineTextAlignment(.center)
                 NavigationLink(value: WebLink(title: "Timeline", path: "timeline")) { Text("Open the website's Timeline").fontWeight(.semibold) }
             }
-            .font(.footnote).frame(maxWidth: .infinity).padding(.top, 4)
+            .type(.note).frame(maxWidth: .infinity).padding(.top, 4)
         }
     }
 }
@@ -290,7 +290,7 @@ private struct PlanSummary: View {
         let done = "\(steps.filter(\.item.done).count) of \(count(steps.count, "milestone")) done"
         VStack(spacing: 0) {
             NowAndNext(plan: plan, sections: sections)
-            Divider()
+            Divider().padding(.horizontal, 16)
             if let c = model.nextCompetition {
                 let n = (SeasonPlan.day(c.dayKey) ?? plan.today) - plan.today
                 Button { sheet = .meeting(c) } label: {
@@ -319,7 +319,7 @@ private struct NowAndNext: View {
         if let now {
             TaskLink(id: now.id) { PlanLine(label: "Now", labelWidth: labelWidth, color: .now, title: now.item.title, sub: "due \(short(now.due ?? 0)) · \(who(now))", more: more > 0 ? "and \(more) more" : "") }
         } else { PlanLine(label: "Now", labelWidth: labelWidth, color: .now, sub: "Nothing has to be going right now.") }
-        Divider()
+        Divider().padding(.horizontal, 16)
         if let next {
             TaskLink(id: next.id) { PlanLine(label: "Next", labelWidth: labelWidth, title: next.item.title, sub: "\(next.hasStart ? "starts" : "due") \(short(next.start ?? 0)) · \(who(next))") }
         } else { PlanLine(label: "Next", labelWidth: labelWidth, sub: "Nothing else is planned.") }
@@ -338,11 +338,11 @@ private struct PlanLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(label).font(.footnote.weight(.semibold)).foregroundStyle(color).frame(width: labelWidth, alignment: .leading)
+            Text(label).type(.note, .semibold).foregroundStyle(color).frame(width: labelWidth, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                if !title.isEmpty { Text(title).font(.subheadline.weight(.semibold)) }
-                Text(sub).font(.footnote).foregroundStyle(.secondary)
-                if !more.isEmpty { Text(more).font(.footnote).foregroundStyle(.secondary) }
+                if !title.isEmpty { Text(title).type(.detail, .semibold) }
+                Text(sub).type(.note).foregroundStyle(.secondary)
+                if !more.isEmpty { Text(more).type(.note).foregroundStyle(.secondary) }
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
@@ -375,11 +375,9 @@ struct HomeTimeline: View {
         let sections = plan.sections(ops: model.opsSubteams)
         let loading = !model.loaded.contains("tasks")
         if loading || !sections.isEmpty || model.canEdit {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    SectionTitle(text: "Timeline")
-                    NavigationLink("See all", value: TasksPage.timeline).font(.subheadline.weight(.medium)).accessibilityLabel("See the whole Timeline")
-                }
+            PageSection(title: "Timeline") {
+                NavigationLink("See all", value: TasksPage.timeline).type(.detail, .medium).accessibilityLabel("See the whole Timeline")
+            } content: {
                 if loading { SkeletonRows(count: 2) }
                 else if sections.isEmpty { noPlan }
                 else { card(plan, sections) }
@@ -391,14 +389,14 @@ struct HomeTimeline: View {
         let goal = sections.compactMap(\.goal).first { !$0.item.done && $0.due != nil }
         let problems = plan.problems(sections)
         return VStack(spacing: 0) {
-            if let goal { goalRow(plan, goal); Divider() }
+            if let goal { goalRow(plan, goal); Divider().padding(.horizontal, 16) }
             NowAndNext(plan: plan, sections: sections, labelWidth: 44)
             if let worst = problems.first {
-                Divider()
+                Divider().padding(.horizontal, 16)
                 NavigationLink(value: TasksPage.timeline) {
                     HStack(spacing: 8) {
                         KindIcon(kind: plan.status(worst).kind)
-                        Text("\(count(problems.count, "thing")) to fix").font(.subheadline.weight(.semibold))
+                        Text("\(count(problems.count, "thing")) to fix").type(.detail, .semibold)
                         Spacer(minLength: 0)
                         chevron
                     }
@@ -414,16 +412,17 @@ struct HomeTimeline: View {
         let n = (g.due ?? plan.today) - plan.today, steps = plan.steps(of: g.id)
         let away = n < 0 ? "\(SeasonPlan.days(-n)) overdue" : SeasonPlan.away(n)
         return NavigationLink(value: TasksPage.timeline) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Next goal · \(away)").font(.caption.weight(.bold)).foregroundStyle(n < 0 ? SeasonPlan.Kind.late.color : Brand.violet).textCase(.uppercase).tracking(0.5)
+            VStack(alignment: .leading, spacing: Space.s2) {
+                Text("Next goal · \(away)").type(.eyebrow).foregroundStyle(n < 0 ? SeasonPlan.Kind.late.color : Brand.violet).optical(.eyebrow)
                 HStack(spacing: 8) {
-                    Text(g.item.title).font(.headline).multilineTextAlignment(.leading)
+                    Text(g.item.title).type(.heading).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     chevron
                 }
+                .optical(.heading)
                 Text(dots(["Due \(short(plan.today + n))", steps.isEmpty ? "no milestones yet" : "\(steps.filter(\.item.done).count) of \(count(steps.count, "milestone")) done"]))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                if !steps.isEmpty { StepBar(plan: plan, steps: steps).padding(.top, 4) }
+                    .type(.detail).foregroundStyle(.secondary).optical(.detail)
+                if !steps.isEmpty { StepBar(plan: plan, steps: steps) }
             }
             .padding(16).contentShape(Rectangle())
         }
@@ -433,7 +432,7 @@ struct HomeTimeline: View {
     private var noPlan: some View {
         NavigationLink(value: TasksPage.timeline) {
             HStack(spacing: 12) {
-                IconTile(systemImage: "flag.fill", color: Brand.violet, size: 36)
+                IconTile(systemImage: "flag.fill", color: Brand.violet, size: 40)
                 Text("No plan for \(model.currentSeason.name) yet. Add the first goal.").foregroundStyle(.secondary).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 chevron
@@ -443,7 +442,7 @@ struct HomeTimeline: View {
         .buttonStyle(.plain)
     }
 
-    private var chevron: some View { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true) }
+    private var chevron: some View { Image(systemName: "chevron.right").type(.note, .semibold).foregroundStyle(.secondary).accessibilityHidden(true) }
 }
 
 // MARK: - The plan: a line down the page, from what's overdue to the last goal
@@ -497,7 +496,7 @@ private struct PlanList: View {
                 Button { sheet = .meeting(c) } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "trophy").foregroundStyle(.secondary)
-                        Text(c.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
+                        Text(c.title).type(.detail, .semibold).multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12).contentShape(Rectangle()).glass(16)
@@ -527,8 +526,8 @@ private struct StopRow<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(day).font(.subheadline.weight(.semibold)).foregroundStyle(dayColor)
-                Text(away).font(.footnote).foregroundStyle(.secondary)
+                Text(day).type(.detail, .semibold).foregroundStyle(dayColor)
+                Text(away).type(.note).foregroundStyle(.secondary)
             }
             content
         }
@@ -559,14 +558,14 @@ private struct SectionCard: View {
                 if let g = section.goal { TaskLink(id: g.id) { title(steps) } } else { Button(action: onFold) { title(steps).contentShape(Rectangle()) }.buttonStyle(.plain) }
                 if !section.lines.isEmpty {
                     Button(action: onFold) {
-                        Image(systemName: folded ? "chevron.right" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).frame(width: 48, height: 48).contentShape(Rectangle())
+                        Image(systemName: folded ? "chevron.right" : "chevron.down").type(.note, .semibold).foregroundStyle(.secondary).frame(width: 48, height: 48).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).accessibilityLabel("\(folded ? "Show" : "Hide") the milestones of \(section.title)")
                 }
             }
             if !steps.isEmpty { StepBar(plan: plan, steps: steps).padding(.horizontal, 16).padding(.bottom, 8) }
             if let g = section.goal, plan.status(g).kind == .clash {
-                Text(plan.status(g).text).font(.caption.weight(.semibold)).foregroundStyle(SeasonPlan.Kind.clash.color).padding(.horizontal, 16).padding(.bottom, 8)
+                Text(plan.status(g).text).type(.label, .semibold).foregroundStyle(SeasonPlan.Kind.clash.color).padding(.horizontal, 16).padding(.bottom, 8)
             }
             if !folded {
                 ForEach(section.lines) { StepRow(plan: plan, row: $0.row, depth: $0.depth) }
@@ -577,7 +576,7 @@ private struct SectionCard: View {
                             Text(section.lines.isEmpty ? "Add its first milestone" : "Add a milestone")
                             Spacer(minLength: 0)
                         }
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
+                        .type(.detail, .semibold).foregroundStyle(.secondary).padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -588,8 +587,8 @@ private struct SectionCard: View {
 
     private func title(_ steps: [SeasonPlan.Row]) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(section.title).font(.headline).foregroundStyle(section.goal?.item.done == true ? .secondary : .primary)
-            Text(meta(steps)).font(.footnote).foregroundStyle(.secondary)
+            Text(section.title).type(.heading).foregroundStyle(section.goal?.item.done == true ? .secondary : .primary)
+            Text(meta(steps)).type(.note).foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, 16).padding(.top, 12).padding(.bottom, 8).padding(.trailing, 4)
@@ -617,18 +616,18 @@ private struct StepRow: View {
                     Button {
                         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                         withAnimation(.snappy) { model.move(t, to: row.item.done ? "todo" : model.doneColumnId) }
-                    } label: { KindIcon(kind: s.kind, goal: row.item.isGoal).font(.title3).frame(width: 28, height: 28).contentShape(Rectangle()) }
+                    } label: { KindIcon(kind: s.kind, goal: row.item.isGoal).type(.title).frame(width: 28, height: 28).contentShape(Rectangle()) }
                         .buttonStyle(.plain).accessibilityLabel(row.item.done ? "Mark not done" : "Mark done")
                 } else { KindIcon(kind: s.kind, goal: row.item.isGoal) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.item.title).font(.subheadline.weight(.semibold)).foregroundStyle(row.item.done ? .secondary : .primary)
-                    if !info.isEmpty { Text(info).font(.footnote).foregroundStyle(.secondary) }
-                    if let id = s.waitsFor, let dep = plan.rows[id] { Text("Waiting for \(quoted(dep))").font(.footnote).foregroundStyle(.secondary) }
+                    Text(row.item.title).type(.detail, .semibold).foregroundStyle(row.item.done ? .secondary : .primary)
+                    if !info.isEmpty { Text(info).type(.note).foregroundStyle(.secondary) }
+                    if let id = s.waitsFor, let dep = plan.rows[id] { Text("Waiting for \(quoted(dep))").type(.note).foregroundStyle(.secondary) }
                 }
                 .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 2) {
-                    if let due = row.due { Text(row.item.isGoal || !row.hasStart ? short(due) : span(row.start ?? due, due)).font(.footnote) }
-                    if !s.text.isEmpty { Text(s.text).font(.caption.weight(.semibold)).foregroundStyle(s.kind == .done ? .secondary : s.kind.color) }
+                    if let due = row.due { Text(row.item.isGoal || !row.hasStart ? short(due) : span(row.start ?? due, due)).type(.note) }
+                    if !s.text.isEmpty { Text(s.text).type(.label, .semibold).foregroundStyle(s.kind == .done ? .secondary : s.kind.color) }
                 }
                 .fixedSize()
             }
@@ -662,7 +661,7 @@ struct BoardMilestones: View {
         LazyVStack(alignment: .leading, spacing: 16) {
             if let c = model.nextCompetition, let day = SeasonPlan.day(c.dayKey) {
                 Label("\(c.title) \(day <= plan.today ? "is on now" : "is \(SeasonPlan.away(day - plan.today))")", systemImage: "trophy.fill")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 4).padding(.top, 8)
+                    .type(.note, .semibold).foregroundStyle(.secondary).padding(.horizontal, 4).padding(.top, 8)
             }
             if sections.isEmpty { empty }
             ForEach(sections) { s in card(plan, s) }
@@ -677,18 +676,18 @@ struct BoardMilestones: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(g.item.subteamId == "goals" ? "Team goal" : "Goal").type(.eyebrow).foregroundStyle(.indigo)
-                            Text(s.title).font(.headline).foregroundStyle(g.item.done ? .secondary : .primary)
+                            Text(s.title).type(.heading).foregroundStyle(g.item.done ? .secondary : .primary)
                             Text(meta(plan, g))
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .type(.note).foregroundStyle(.secondary)
                         }
                         .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+                        Image(systemName: "chevron.right").type(.note, .semibold).foregroundStyle(.secondary).accessibilityHidden(true)
                     }
                     .padding(16)
                 }
             } else {
-                Text(s.title).font(.headline).padding(16)
+                Text(s.title).type(.heading).padding(16)
             }
             ForEach(s.lines) { StepRow(plan: plan, row: $0.row, depth: $0.depth, ticks: true) }
             if let g = s.goal, !g.item.done, boardId != "mine", model.canEdit {
@@ -698,7 +697,7 @@ struct BoardMilestones: View {
                         Text("Add a milestone")
                         Spacer(minLength: 0)
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
+                    .type(.detail, .semibold).foregroundStyle(.secondary).padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -713,10 +712,10 @@ struct BoardMilestones: View {
 
     private var empty: some View {
         VStack(spacing: 8) {
-            Image(systemName: "flag").font(.largeTitle).foregroundStyle(.secondary)
-            Text(onlyMine ? "None of these have you as project manager" : "No milestones yet").font(.headline).multilineTextAlignment(.center)
+            Image(systemName: "flag").type(.display, .regular).foregroundStyle(.secondary)
+            Text(onlyMine ? "None of these have you as project manager" : "No milestones yet").type(.heading).multilineTextAlignment(.center)
             Text("Milestones come from the Timeline: what this board has to reach for each of the team's goals, and who's managing it.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .type(.detail).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(32).glass(16)
     }
@@ -769,7 +768,7 @@ private struct GoalForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { TextField("Robot designed", text: $title, axis: .vertical).font(.title3).focused($focused) }
+                Section { TextField("Robot designed", text: $title, axis: .vertical).type(.title).focused($focused) }
                     footer: { Text("Something big the team has to reach. Add the milestones to get there next.") }
                 Section {
                     DatePicker("Due", selection: $due, displayedComponents: .date)
@@ -831,7 +830,7 @@ struct MilestoneForm: View {
         let steps = plan.steps(of: goalId).filter { !$0.item.done }
         NavigationStack {
             Form {
-                Section { TextField("Drivetrain drives", text: $title, axis: .vertical).font(.title3).focused($focused) }
+                Section { TextField("Drivetrain drives", text: $title, axis: .vertical).type(.title).focused($focused) }
                     footer: { if let g = plan.rows[goalId] { Text("For “\(g.item.title)”\(g.due.map { ", due \(short($0))" } ?? "").") } }
                 Section {
                     Picker("Goal", selection: $goalId) { ForEach(Self.openGoals(plan)) { Text($0.item.title).tag($0.id) } }
@@ -887,7 +886,7 @@ private struct PlanFormBar: ViewModifier {
     @Environment(\.dismiss) private var dismiss
     let title: String, saving: Bool, ready: Bool, action: String, add: () -> Void
     func body(content: Content) -> some View {
-        content.scrollContentBackground(.hidden).appBackground(Brand.violet)
+        content.scrollContentBackground(.hidden).appBackground()
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

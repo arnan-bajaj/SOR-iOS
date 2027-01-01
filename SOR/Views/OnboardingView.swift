@@ -30,7 +30,7 @@ struct OnboardingView: View {
                 }
                 Spacer()
                 if let error {
-                    Text(error).font(.footnote).foregroundStyle(.red)
+                    Text(error).type(.note).foregroundStyle(.red)
                     Button("Skip for now") { model.skipAnswers() }
                 }
                 if step > 0 { Button("Back") { step -= 1 }.disabled(saving) }
@@ -41,13 +41,13 @@ struct OnboardingView: View {
 
     private func question(_ title: String, why: String? = nil, options: [(String, String)], pick: @escaping (String) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(title).font(.largeTitle.weight(.bold))
+            Text(title).type(.display)
             if let why { Text(why).foregroundStyle(.secondary) }
             VStack(spacing: 8) {
                 ForEach(options, id: \.0) { value, label in
                     Button { pick(value) } label: {
                         HStack {
-                            Text(label).font(.headline)
+                            Text(label).type(.heading)
                             Spacer()
                             if saving && step == 2 { ProgressView() } else { Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
                         }
@@ -83,13 +83,13 @@ struct PendingView: View {
             AppBackground()
             VStack(spacing: 16) {
                 Avatar(name: model.profile?.name ?? "", photoURL: model.authPhoto, size: 96)
-                Text("Almost in, \(model.profile?.firstName ?? "")").font(.title.weight(.bold))
+                Text("Almost in, \(model.profile?.firstName ?? "")").type(.figure)
                 HStack(spacing: 8) {
                     Circle().fill(.orange).frame(width: 8, height: 8)
                     Text("A Board member needs to approve **\(model.authEmail)**. The app opens by itself as soon as they do.")
                 }
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
-                Text("Signed up as **\(model.profile?.memberTypeLabel ?? "a team member")**").font(.footnote).foregroundStyle(.secondary)
+                Text("Signed up as **\(model.profile?.memberTypeLabel ?? "a team member")**").type(.note).foregroundStyle(.secondary)
                 Button("Use a different account") { model.signOut() }.buttonStyle(.bordered).padding(.top, 12)
             }
             .padding(32)

@@ -21,8 +21,8 @@ struct TeamView: View {
                             HStack(spacing: 12) {
                                 Avatar(name: p.name, photoURL: p.photoURL, size: 40)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(p.name).font(.body.weight(.medium))
-                                    Text("\(p.memberTypeLabel) · \(p.email)").font(.caption).foregroundStyle(.secondary)
+                                    Text(p.name).type(.body, .medium)
+                                    Text("\(p.memberTypeLabel) · \(p.email)").type(.label).foregroundStyle(.secondary)
                                 }
                             }
                             HStack {
@@ -41,13 +41,13 @@ struct TeamView: View {
                     HStack(spacing: 12) {
                         Avatar(name: p.name, photoURL: p.photoURL, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(p.name)
+                            Text(p.name).alignmentGuide(.listRowSeparatorLeading) { $0[.leading] } // from the name, not the initials
                             FlowLayout(spacing: 8, lineSpacing: 2) {
                                 ForEach(p.subteamIds.compactMap { model.subteam($0) }) { s in
                                     HStack(spacing: 4) { SubteamDot(color: s.color, size: 7); Text(s.name) }
                                 }
                             }
-                            .font(.caption).foregroundStyle(.secondary)
+                            .type(.label).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if model.isAdmin && p.id != model.uid {
@@ -64,7 +64,7 @@ struct TeamView: View {
             }
             .listRowBackground(Color.row)
             Section {
-                NavigationLink(value: WebLink(title: "Team", path: "team")) { Label("Leadership, subteams and seasons", systemImage: "person.3") }
+                NavigationLink(value: WebLink(title: "Team", path: "team")) { RowLabel(title: "Leadership, subteams and seasons", systemImage: "person.3.fill", color: Brand.blue) }
             }
             .listRowBackground(Color.row)
         }

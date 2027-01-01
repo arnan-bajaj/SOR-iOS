@@ -17,8 +17,8 @@ struct BadgesView: View {
                 let got = progress.filter { $0.level > 0 }
                 let gold = got.filter { $0.level == 3 }.count
                 Text("\(got.count) of \(Badge.all.count) collected" + (gold > 0 ? " · \(gold) gold" : ""))
-                    .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)
+                    .type(.detail, .medium).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                     ForEach(progress) { g in
                         Button { open = g } label: { BadgeCell(g: g) }
@@ -30,13 +30,13 @@ struct BadgesView: View {
             } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                     ForEach(0..<8, id: \.self) { _ in
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 8) {
                             Circle().fill(.secondary.opacity(0.15)).frame(width: 52, height: 52)
                             RoundedRectangle(cornerRadius: 5).fill(.secondary.opacity(0.15)).frame(width: 100, height: 14)
                             RoundedRectangle(cornerRadius: 5).fill(.secondary.opacity(0.15)).frame(height: 12)
                         }
                         .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
-                        .padding(14).glass(20)
+                        .padding(16).glass(20)
                     }
                 }
                 .padding(16)
@@ -44,7 +44,7 @@ struct BadgesView: View {
             }
         }
         .contentMargins(.bottom, 24, for: .scrollContent)
-        .appBackground(Brand.violet)
+        .appBackground()
         .navigationTitle("Badges")
         .navigationBarTitleDisplayMode(.large)
         .task { await load() }
@@ -76,14 +76,14 @@ private struct BadgeCell: View {
             ZStack(alignment: .topTrailing) {
                 MedalView(symbol: g.badge.symbol, level: g.level, size: 52)
                 if g.by.count > 1 {
-                    Text("×\(g.by.count)").font(.caption2.weight(.heavy)).foregroundStyle(.white)
-                        .padding(.horizontal, 5).padding(.vertical, 1).background(Brand.violet, in: Capsule()).offset(x: 10, y: -4)
+                    Text("×\(g.by.count)").type(.label, .heavy).foregroundStyle(.white)
+                        .padding(.horizontal, 4).padding(.vertical, 2).background(Brand.violet, in: Capsule()).offset(x: 10, y: -4)
                 } else if g.level == 0 {
                     Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
                         .padding(4).background(.thinMaterial, in: Circle()).offset(x: 4, y: -2)
                 }
             }
-            Text(g.badge.name).font(.headline).foregroundStyle(.primary).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            Text(g.badge.name).type(.heading).foregroundStyle(.primary).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 4) {
                 ForEach(1...3, id: \.self) { k in
                     Capsule().fill(k <= g.level ? MedalView.metal(k) : Color.secondary.opacity(0.2)).frame(width: 16, height: 4)
@@ -91,22 +91,22 @@ private struct BadgeCell: View {
             }
             if let best = g.best {
                 (Text(Badge.levelNames[best.level]).foregroundColor(MedalView.metal(best.level)).fontWeight(.semibold) + Text(" · " + best.says).foregroundColor(.secondary))
-                    .font(.caption).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                Text(g.level == 3 ? "Maxed out" : g.next).font(.caption2.weight(.medium)).foregroundStyle(.tertiary)
+                    .type(.label).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(g.level == 3 ? "Maxed out" : g.next).type(.label, .medium).foregroundStyle(.tertiary)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 FlowLayout(spacing: 4) {
                     ForEach(g.by, id: \.stats.season.id) { e in
-                        Text(e.stats.season.name).font(.caption2.weight(.semibold)).foregroundStyle(MedalView.metal(e.level))
-                            .padding(.horizontal, 6).padding(.vertical, 2).background(MedalView.metal(e.level).opacity(0.14), in: Capsule())
+                        Text(e.stats.season.name).type(.label, .semibold).foregroundStyle(MedalView.metal(e.level))
+                            .padding(.horizontal, 8).padding(.vertical, 2).background(MedalView.metal(e.level).opacity(0.14), in: Capsule())
                     }
                 }
             } else {
-                Text(g.badge.need(g.badge.levels[0])).font(.caption).foregroundStyle(.secondary)
+                Text(g.badge.need(g.badge.levels[0])).type(.label).foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
-        .padding(14)
+        .padding(16)
         .glass(20, tint: g.level > 0 ? MedalView.metal(g.level) : nil)
         .opacity(g.level == 0 ? 0.72 : 1)
         .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -130,7 +130,7 @@ struct BadgeCardScreen: View {
             let k = max(0.6, min(1.25, (geo.size.width - 40) / BadgeCard.w, (geo.size.height - 170) / BadgeCard.h))
             ZStack(alignment: .topTrailing) {
                 Color.clear.contentShape(Rectangle()).onTapGesture { dismiss() }
-                VStack(spacing: 22) {
+                VStack(spacing: 24) {
                     BadgeCard(g: g, x: tilt.x, y: tilt.y)
                         .frame(width: BadgeCard.w, height: BadgeCard.h)
                         .scaleEffect(k)
@@ -141,7 +141,7 @@ struct BadgeCardScreen: View {
                                 tilt.touch = CGPoint(x: max(-1, min(1, v.location.x / w * 2 - 1)), y: max(-1, min(1, v.location.y / h * 2 - 1)))
                             }
                             .onEnded { _ in tilt.touch = nil })
-                    Text(g.next).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+                    Text(g.next).type(.detail, .semibold).foregroundStyle(.white.opacity(0.75))
                         .multilineTextAlignment(.center).frame(maxWidth: 340).padding(.horizontal, 24)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -348,9 +348,9 @@ struct BadgeCard: View {
 
     /// 6059 and the season, up the right side
     private var side: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             Text("6059").font(.system(size: 13, weight: .heavy)).foregroundStyle(Color(hex: "#15161a")!)
-                .padding(.horizontal, 6).padding(.vertical, 4).background(.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 6))
+                .padding(.horizontal, 8).padding(.vertical, 4).background(.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 6))
             HStack(spacing: 8) {
                 Text((seasonParts.year.isEmpty ? "" : seasonParts.year + " ") + "WRAPPED").font(.system(size: 26, weight: .black)).italic()
                 Text(seasonParts.label.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(1.8).opacity(0.85)
@@ -370,13 +370,13 @@ struct BadgeCard: View {
 
     private var bottom: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Text(level > 0 ? Badge.levelNames[level].uppercased() : "LOCKED").font(.system(size: 13, weight: .heavy)).tracking(2.3).opacity(0.9)
                 if level > 0 { Text(String(repeating: "★", count: level)).font(.system(size: 12, weight: .heavy)).foregroundStyle(level == 3 ? Color(hex: "#fff4b8")! : .white.opacity(0.85)) }
             }
             Text(g.badge.name.uppercased()).font(.system(size: 38, weight: .black)).lineSpacing(-6).minimumScaleFactor(0.6)
-                .padding(.top, 2).padding(.bottom, 10).fixedSize(horizontal: false, vertical: true)
-            Rectangle().fill(.white.opacity(0.55)).frame(height: 1).padding(.bottom, 6)
+                .padding(.top, 2).padding(.bottom, 8).fixedSize(horizontal: false, vertical: true)
+            Rectangle().fill(.white.opacity(0.55)).frame(height: 1).padding(.bottom, 8)
             Group {
                 Text((g.best?.says ?? g.badge.need(g.badge.levels[0])).uppercased())
                 Text(g.by.count > 1 ? "EARNED IN \(g.by.count) SEASONS" : g.best != nil ? "EARNED IN \(seasonName.uppercased())" : "STILL TO COLLECT")
@@ -385,12 +385,12 @@ struct BadgeCard: View {
         }
         .shadow(color: .black.opacity(0.25), radius: 6, y: 1)
         .frame(width: Self.w - 22 - 80, alignment: .leading)
-        .padding(.leading, 22)
-        .padding(.bottom, 22)
+        .padding(.leading, 24)
+        .padding(.bottom, 24)
         .frame(width: Self.w, height: Self.h, alignment: .bottomLeading)
         .overlay(alignment: .bottomTrailing) {
             Text("FRC 6059").font(.system(size: 10, weight: .heavy)).tracking(1.6).fixedSize()
-                .rotationEffect(.degrees(90)).frame(width: 64, height: 70).padding(.bottom, 22)
+                .rotationEffect(.degrees(90)).frame(width: 64, height: 70).padding(.bottom, 24)
         }
     }
 

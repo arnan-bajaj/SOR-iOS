@@ -2,15 +2,22 @@ import SwiftUI
 
 // The top of all five tabs, and the cards under it. Home set the look (2026-12-27); Tasks, Create, Meetings and You
 // use the same pieces, so a change here changes every tab.
+//
+// The vertical rhythm, the same on every tab. Pages don't set their own gaps; they use HeroPage, PageSection and RowGroup:
+//   24 between the hero, cards and groups · 32 above a section title, 12 under it · 8 between rows that are their own
+//   cards · 16 inside a card · 16 between a headline's lines · list rows 56, so their icons are 24 apart
+// These are measured to what you see: a capital's top or a baseline, not the font's empty space (`.optical` in Theme).
+// Nothing inside a card sits further apart than the cards themselves do.
+// Titles, rows and dividers sit where a grouped list in Settings puts them: the title small, grey and in line with what's
+// inside the card, dividers starting at the words and stopping short of the edge. (Bigger white titles on the card's edge,
+// 16 between groups and edge-to-edge dividers looked wrong to the user, 2027-01-01.)
 
-/// A tab's header: edge to edge, up behind the clock, lit in the page's colour. An eyebrow, the one headline, a line
+/// A tab's header: edge to edge, up behind the clock, in the same quiet blue light on every tab. An eyebrow, the one headline, a line
 /// under it, then whatever the page puts inside. The first card floats up over its lower edge.
 struct TabHero<Extra: View>: View {
     var eyebrow = ""
     let title: String
     var detail = ""
-    let color: Color
-    var symbol: String?
     @ViewBuilder var extra: Extra
 
     var body: some View {
@@ -21,13 +28,13 @@ struct TabHero<Extra: View>: View {
             }
             extra
         }
-        .heroSurface(color, symbol)
+        .heroSurface()
     }
 }
 
 extension TabHero where Extra == EmptyView {
-    init(eyebrow: String = "", title: String, detail: String = "", color: Color, symbol: String? = nil) {
-        self.init(eyebrow: eyebrow, title: title, detail: detail, color: color, symbol: symbol) { EmptyView() }
+    init(eyebrow: String = "", title: String, detail: String = "") {
+        self.init(eyebrow: eyebrow, title: title, detail: detail) { EmptyView() }
     }
 }
 
@@ -36,11 +43,11 @@ struct HeroTitle: View {
     let title: String
     var detail = ""
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.half) {
-            if !eyebrow.isEmpty { Text(eyebrow).type(.eyebrow).foregroundStyle(.primary.opacity(0.7)) }
+        VStack(alignment: .leading, spacing: Space.s2) {
+            if !eyebrow.isEmpty { Text(eyebrow).type(.eyebrow).foregroundStyle(.primary.opacity(0.7)).optical(.eyebrow) }
             Text(title).type(.display).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
-                .foregroundStyle(Look.isMetal ? AnyShapeStyle(Look.silver) : AnyShapeStyle(.primary))
-            if !detail.isEmpty { Text(detail).type(.detail).foregroundStyle(.primary.opacity(0.8)) }
+                .foregroundStyle(Look.isMetal ? AnyShapeStyle(Look.silver) : AnyShapeStyle(.primary)).optical(.display)
+            if !detail.isEmpty { Text(detail).type(.detail).foregroundStyle(.primary.opacity(0.8)).optical(.detail) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -48,18 +55,18 @@ struct HeroTitle: View {
 
 extension View {
     /// The hero's margins and light, for a header whose first card floats over its edge.
-    func heroSurface(_ color: Color, _ symbol: String?) -> some View {
+    func heroSurface() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.margin)
             .padding(.top, Space.s1)
             .padding(.bottom, Space.s3 + Space.s4)
-            .background { HeroBackdrop(color: color, symbol: symbol) }
+            .background { HeroBackdrop() }
     }
 }
 
 /// A tab's page: the hero, then its cards, on the page's light. No navigation bar: the hero is the title.
 struct HeroPage<Hero: View, Content: View>: View {
-    let color: Color
+    var light = Brand.dusk
     @ViewBuilder var hero: Hero
     @ViewBuilder var content: Content
     /// Scrolled far enough that cards pass under the clock
@@ -73,7 +80,7 @@ struct HeroPage<Hero: View, Content: View>: View {
                             .onAppear { under = g.frame(in: .global).maxY < 120 }
                     }
                 }
-                VStack(alignment: .leading, spacing: Space.s4) { content }
+                VStack(alignment: .leading, spacing: Space.s3) { content }
                     .padding(.horizontal, Space.margin)
                     .padding(.top, -Space.s4) // up over the hero's lower edge (heroSurface leaves room)
                     .padding(.bottom, Space.s4)
@@ -81,7 +88,7 @@ struct HeroPage<Hero: View, Content: View>: View {
         }
         .scrollIndicators(.hidden)
         #if DEBUG
-        .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-bottom") ? .bottom : .top) // for screenshots
+        .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-bottom") ? .bottom : ProcessInfo.processInfo.arguments.contains("-middle") ? .center : .top) // for screenshots
         #endif
         .overlay(alignment: .top) {
             // Keeps the clock readable over whatever scrolls under it: a strip of frost no taller than the status bar
@@ -93,56 +100,35 @@ struct HeroPage<Hero: View, Content: View>: View {
             .opacity(under ? 1 : 0).animation(.easeOut(duration: 0.2), value: under)
             .allowsHitTesting(false)
         }
-        .appBackground(color)
+        .appBackground(light)
         .toolbar(.hidden, for: .navigationBar)
     }
 }
 
-/// The hero's light: the meeting's colour at full strength at the top, falling away into the page (which is lit in the
-/// same colour, so there's no edge). Still gradients only; see AppBackground's note. It runs on above the screen, so
+/// The hero's light, strongest at the top and falling away into the page (lit in the same blue, so there's no edge). Still gradients only; see AppBackground's note. It runs on above the screen, so
 /// pulling down to refresh never shows a gap.
 struct HeroBackdrop: View {
-    let color: Color
-    var symbol: String?
     @Environment(\.colorScheme) private var scheme
     private static let above: CGFloat = 600
 
     var body: some View {
         let dark = scheme == .dark
-        let k = Look.isMetal ? (dark ? 0.2 : 0.12) : (dark ? 0.5 : 0.36)
+        let light = Brand.dusk
+        let k = Look.isMetal ? (dark ? 0.2 : 0.12) : (dark ? 0.3 : 0.2)
         VStack(spacing: 0) {
-            color.opacity(k).frame(height: Self.above)
-            LinearGradient(stops: [.init(color: color.opacity(k), location: 0), .init(color: color.opacity(k * 0.7), location: 0.5), .init(color: color.opacity(0), location: 1)],
+            light.opacity(k).frame(height: Self.above)
+            LinearGradient(stops: [.init(color: light.opacity(k), location: 0), .init(color: light.opacity(k * 0.7), location: 0.5), .init(color: light.opacity(0), location: 1)],
                            startPoint: .top, endPoint: .bottom)
                 .overlay {
                     // A lamp up in the right corner
-                    RadialGradient(colors: [.white.opacity(dark ? 0.16 : 0.5), .clear], center: UnitPoint(x: 0.9, y: 0), startRadius: 0, endRadius: 280)
+                    RadialGradient(colors: [.white.opacity(dark ? 0.08 : 0.5), .clear], center: UnitPoint(x: 0.9, y: 0), startRadius: 0, endRadius: 280)
                         .mask(LinearGradient(colors: [.clear, .black, .clear], startPoint: .top, endPoint: .bottom))
-                }
-                .overlay(alignment: .topTrailing) {
-                    // Behind the headline, clear of the buttons
-                    if let symbol {
-                        Image(systemName: symbol).font(.system(size: 144, weight: .bold)).foregroundStyle(.primary.opacity(dark ? 0.08 : 0.05))
-                            .rotationEffect(.degrees(-12)).offset(x: 32, y: 40)
-                    }
                 }
                 .clipped()
         }
         .padding(.top, -Self.above)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-}
-
-/// What kind of meeting it is, as a symbol for the hero.
-func kindSymbol(_ e: CalEvent) -> String {
-    if e.isCompetition { return "trophy.fill" }
-    if e.isHangar { return "wrench.and.screwdriver.fill" }
-    switch e.track {
-    case "board": return "person.3.fill"
-    case "build": return "hammer.fill"
-    case "ops": return "briefcase.fill"
-    default: return "calendar"
     }
 }
 
@@ -173,12 +159,13 @@ struct StatStrip: View {
     }
 
     private func label(_ s: Stat) -> some View {
-        VStack(alignment: .leading, spacing: Space.half) {
-            Figure(value: "\(s.value)")
+        VStack(alignment: .leading, spacing: Space.tight) {
+            Figure(value: "\(s.value)").optical(.figure)
             HStack(spacing: Space.half) {
                 SubteamDot(color: s.color, size: 8)
-                Text(s.label).type(.label).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(s.label).type(.label, .medium).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
+            .optical(.label)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Space.s2)
@@ -187,24 +174,55 @@ struct StatStrip: View {
     }
 }
 
+/// A titled part of a page: 8 under the title, rows 8 apart.
+struct PageSection<Trailing: View, Content: View>: View {
+    let title: String
+    @ViewBuilder var trailing: Trailing
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s1) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.s1) { SectionTitle(text: title); trailing }.padding(.trailing, Space.s2)
+                .sectionGap()
+            content
+        }
+    }
+}
+
+extension PageSection where Trailing == EmptyView {
+    init(_ title: String, @ViewBuilder content: () -> Content) { self.init(title: title, trailing: { EmptyView() }, content: content) }
+}
+
 /// Rows on one glass card, with a heading above and a note below: what a grouped list is, in the look of Home's cards.
 /// Buttons and NavRows are rows already; anything else needs `.groupRow()`.
 struct RowGroup<Content: View>: View {
     var title = ""
     var footer = ""
-    var level: GlassLevel = .base
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s1) {
-            if !title.isEmpty { SectionTitle(text: title) }
+            if !title.isEmpty { SectionTitle(text: title).sectionGap() }
             VStack(spacing: 0) { content }
                 .buttonStyle(GroupRowStyle())
                 .padding(.top, -1) // every row draws the line above it; this tucks the first one under the card's edge
                 .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .glass(level: level)
-            if !footer.isEmpty { Text(footer).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, Space.s2) }
+                .modifier(GroupCard())
+            if !footer.isEmpty { Text(footer).type(.note).foregroundStyle(.secondary).optical(.note).padding(.horizontal, Space.s2).padding(.top, Space.half) }
         }
     }
+}
+
+/// The card under a list's rows: plain frost with no outline, as in Settings. Glass with a lit edge is for single cards.
+private struct GroupCard: ViewModifier {
+    func body(content: Content) -> some View {
+        if Look.isMetal { content.glass() } else { content.background(Color.row, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)) }
+    }
+}
+
+/// How far a row's words sit from its start: its icon and the gap after it. RowLabel and BoardRow set it.
+struct RowIcon: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static let tile: CGFloat = 32 + Space.tight
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 struct GroupRowStyle: ButtonStyle {
@@ -220,9 +238,19 @@ extension View {
     func groupRow() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.s2).padding(.vertical, Space.tight)
-            .frame(minHeight: 56)
+            .frame(minHeight: 56) // 12 above and below a 32 icon: icons 24 apart, never further than one card is from the next
             .contentShape(Rectangle())
-            .overlay(alignment: .top) { Rectangle().fill(.primary.opacity(0.1)).frame(height: 0.5).padding(.leading, Space.s2) }
+            .rowLine()
+    }
+
+    /// Around a section's title: 32 above it (24 on the page and 8 here), 12 below (8 in the section and 4 here)
+    fileprivate func sectionGap() -> some View { optical(.heading).padding(.top, Space.s1).padding(.bottom, Space.half) }
+
+    /// The hairline above a row, from the row's words to 16 short of the edge
+    func rowLine() -> some View {
+        overlayPreferenceValue(RowIcon.self, alignment: .top) { icon in
+            Rectangle().fill(Color(.separator)).frame(height: 0.5).padding(.leading, Space.s2 + icon).padding(.trailing, Space.s2).allowsHitTesting(false)
+        }
     }
 }
 
@@ -234,7 +262,7 @@ struct NavRow<Value: Hashable, Label: View>: View {
         NavigationLink(value: value) {
             HStack(spacing: Space.s1) {
                 HStack(spacing: Space.s1) { label }.frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                Image(systemName: "chevron.right").type(.note, .semibold).foregroundStyle(.tertiary).accessibilityHidden(true)
             }
         }
     }

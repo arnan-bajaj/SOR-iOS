@@ -7,6 +7,8 @@ import SwiftUI
 enum Brand {
     static let red = Color(red: 0.86, green: 0.13, blue: 0.16)
     static let blue = Color(red: 0.18, green: 0.56, blue: 1.0)
+    /// The light at the top of every page: one deep, quiet blue. Orange and green up there fought the slate (2027-01-01)
+    static let dusk = Color(red: 0.16, green: 0.38, blue: 0.74)
     static let violet = Color(red: 0.55, green: 0.36, blue: 0.96)
     static let teal = Color(red: 0.16, green: 0.78, blue: 0.75)
     static let amber = Color(red: 1.0, green: 0.62, blue: 0.16)
@@ -28,27 +30,57 @@ enum Space {
 /// Corner radii: a card, and what sits inside one (card minus its inner step, so the curves stay parallel).
 enum Radius { static let card: CGFloat = 24, row: CGFloat = 16, inner: CGFloat = 8 }
 
-/// The type scale. Each step is one job, built on the system text styles, so it follows the phone's text size.
-/// Big text is tightened and small capitals are opened up. One `display` per screen: the thing that matters most.
+/// The type scale, the only text sizes in the app: 34, 28, 22, 17, 15, 13, 12. Each step is one job, built on the system
+/// text styles, so it follows the phone's text size. Big text is tightened and small capitals are opened up. One
+/// `display` per screen: the thing that matters most. Screens never call `.font` for text; `tools/design-audit.py` checks.
 enum TypeRole {
-    case display    // 34 the one headline on a screen
-    case figure     // 28 a number that is the point of its card
-    case title      // 22 a section of the page
-    case heading    // 17 the name of a card or row
-    case detail     // 15 when, where, who
-    case label      // 12 a caption under a number
-    case eyebrow    // 12 caps above a title
+    case display    // 34 bold: the one headline on a screen
+    case figure     // 28 bold: a number that is the point of its card
+    case title      // 22 bold: a section of the page, or a form's main field
+    case heading    // 17 semibold: the name of a card
+    case body       // 17: rows and reading
+    case detail     // 15: when, where, who
+    case note       // 13: a footnote, a sentence of explanation
+    case label      // 12: pills, captions under numbers
+    case eyebrow    // 12 bold caps, above a title
 
-    var font: Font {
-        switch self {
-        case .display: .largeTitle.weight(.bold)
-        case .figure: .title.weight(.bold).monospacedDigit()
-        case .title: .title2.weight(.bold)
-        case .heading: .headline
+    /// The empty space the font keeps above its capitals and below its baseline. It's why a gap of 16 to some text looks
+    /// like 23; `.optical` takes it off.
+    fileprivate func air(_ size: DynamicTypeSize) -> (top: CGFloat, bottom: CGFloat) {
+        let ui: UIFont.TextStyle = switch self {
+        case .display: .largeTitle
+        case .figure: .title1
+        case .title: .title2
+        case .heading, .body: .body
         case .detail: .subheadline
-        case .label: .caption.weight(.medium)
-        case .eyebrow: .caption.weight(.bold)
+        case .note: .footnote
+        case .label, .eyebrow: .caption1
         }
+        let f = UIFont.preferredFont(forTextStyle: ui, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size)))
+        return (f.ascender - f.capHeight, -f.descender)
+    }
+
+    private var style: Font.TextStyle {
+        switch self {
+        case .display: .largeTitle
+        case .figure: .title
+        case .title: .title2
+        case .heading, .body: .body
+        case .detail: .subheadline
+        case .note: .footnote
+        case .label, .eyebrow: .caption
+        }
+    }
+    private var weight: Font.Weight {
+        switch self {
+        case .display, .figure, .title, .eyebrow: .bold
+        case .heading: .semibold
+        default: .regular
+        }
+    }
+    func font(_ w: Font.Weight?) -> Font {
+        let f = Font.system(style).weight(w ?? weight)
+        return self == .figure ? f.monospacedDigit() : f
     }
     var tracking: CGFloat {
         switch self {
@@ -61,8 +93,24 @@ enum TypeRole {
     }
 }
 
+/// Trims text, or a stack of it, to what you can see: from the top of the first line's capitals to the last line's baseline.
+private struct Optical: ViewModifier {
+    let first: TypeRole, last: TypeRole
+    @Environment(\.dynamicTypeSize) private var size
+    func body(content: Content) -> some View {
+        content.padding(.top, -first.air(size).top).padding(.bottom, -last.air(size).bottom)
+    }
+}
+
+/// Symbols inside fixed-size buttons and marks. (A symbol beside text takes the text's role instead.)
+enum GlyphSize: CGFloat { case button = 16, mark = 24, action = 32, poster = 56 }
+
 extension View {
-    func type(_ r: TypeRole) -> some View { font(r.font).tracking(r.tracking).textCase(r == .eyebrow ? .uppercase : nil) }
+    func type(_ r: TypeRole, _ weight: Font.Weight? = nil) -> some View { font(r.font(weight)).tracking(r.tracking).textCase(r == .eyebrow ? .uppercase : nil) }
+    /// Gaps around this are measured from its capitals and its baseline, not from the font's empty space. Give the roles of the
+    /// first and last lines. Headings, numbers and the words in cards use it, so "16 to the edge" is 16 on screen.
+    func optical(_ first: TypeRole, _ last: TypeRole? = nil) -> some View { modifier(Optical(first: first, last: last ?? first)) }
+    func glyph(_ s: GlyphSize, _ weight: Font.Weight = .regular) -> some View { font(.system(size: s.rawValue, weight: weight)) }
 }
 
 /// The app's two looks (You › Appearance › Look, 2026-12-03): Glass, the default, with colour pools behind frosted
@@ -99,15 +147,15 @@ enum Look: String {
     }
 }
 
-/// The light every page sits in: one key light falling from the top in the page's colour (on Home, the colour of the
-/// meeting that's on or next), and two weak bounces lower down so glass always has something to pick up.
+/// The light every page sits in: one quiet key light falling from the top (the same blue on all five tabs),
+/// and two weak bounces lower down so glass always has something to pick up.
 /// Plain gradients that never move. The colours used to drift (a 20 fps animation of three big blurred circles). On
 /// 2026-11-24 that made the iPhone's display server (backboardd) grow to 3.5 GB in a few minutes until iOS killed it:
 /// the screen flashed white and showed a spinner. Blurs and endless animation on full-screen layers live in that
 /// shared process, so: no `.blur`, no TimelineView, nothing that redraws on its own.
 struct AppBackground: View {
     @Environment(\.colorScheme) private var scheme
-    var tint: Color = Brand.blue
+    var tint: Color = Brand.dusk
 
     var body: some View {
         GeometryReader { geo in
@@ -121,7 +169,7 @@ struct AppBackground: View {
                     keyLight(tint, dark ? 0.12 : 0.08, w, min(h, 560) * 0.7)
                 } else {
                     Color.page
-                    keyLight(tint, dark ? 0.36 : 0.24, w, h * 0.6)
+                    keyLight(tint, dark ? 0.28 : 0.18, w, h * 0.6)
                     RadialGradient(colors: [Brand.red.opacity(dark ? 0.15 : 0.09), .clear], center: UnitPoint(x: 1.05, y: 0.55), startRadius: 0, endRadius: w * 0.8)
                     RadialGradient(colors: [Brand.violet.opacity(dark ? 0.2 : 0.12), .clear], center: UnitPoint(x: 0.1, y: 1.0), startRadius: 0, endRadius: max(w, h) * 0.5)
                 }
@@ -142,6 +190,8 @@ struct AppBackground: View {
 }
 
 extension Color {
+    /// Solid black or white, for a filled button. (`.primary` goes see-through on glass, and the button looks switched off.)
+    static let ink = Color(UIColor { $0.userInterfaceStyle == .dark ? .white : .black })
     /// List rows: frosted, so the colour pools show through a little.
     static let row = Color(UIColor {
         if Look.isMetal { return $0.userInterfaceStyle == .dark ? UIColor(red: 0x0F / 255, green: 0x10 / 255, blue: 0x12 / 255, alpha: 1) : UIColor(red: 0xFA / 255, green: 0xFA / 255, blue: 0xFB / 255, alpha: 1) }
@@ -186,14 +236,14 @@ struct GlassBackground: ViewModifier {
 
     /// Light catching the top edge, brighter the higher the glass floats
     private func edge(_ shape: RoundedRectangle, _ up: Bool) -> some View {
-        shape.strokeBorder(LinearGradient(colors: [.white.opacity(up ? 0.4 : 0.16), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        shape.strokeBorder(LinearGradient(colors: [.white.opacity(up ? 0.2 : 0.1), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
             .allowsHitTesting(false)
     }
 }
 
 extension View {
     func glass(_ radius: CGFloat = Radius.card, tint: Color? = nil, level: GlassLevel = .base) -> some View { modifier(GlassBackground(radius: radius, tint: tint, level: level)) }
-    func appBackground(_ tint: Color = Brand.blue) -> some View { background(AppBackground(tint: tint)) }
+    func appBackground(_ tint: Color = Brand.dusk) -> some View { background(AppBackground(tint: tint)) }
 }
 
 /// A round progress ring (goals, countdowns).
@@ -259,7 +309,7 @@ struct StatTile: View {
     let color: Color
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s1) {
-            Image(systemName: systemImage).font(.subheadline.weight(.semibold)).foregroundStyle(color)
+            Image(systemName: systemImage).type(.detail, .semibold).foregroundStyle(color)
             Figure(value: value)
             Text(label).type(.label).foregroundStyle(.secondary).lineLimit(1)
         }
@@ -287,13 +337,14 @@ struct RowLabel: View {
         HStack(spacing: Space.tight) {
             if Look.isMetal {
                 // Like the website's You list: a plain line icon in the accent colour
-                Image(systemName: systemImage).font(.system(size: 17, weight: .regular)).symbolVariant(.none)
+                Image(systemName: systemImage).glyph(.button).symbolVariant(.none)
                     .foregroundStyle(Look.accent).frame(width: 32)
             } else {
                 IconTile(systemImage: systemImage, color: color, size: 32)
             }
-            Text(title)
+            Text(title).type(.body, .medium)
         }
+        .preference(key: RowIcon.self, value: RowIcon.tile)
     }
 }
 
@@ -476,7 +527,7 @@ struct LookCurtainView: View {
                     Circle().fill(Brand.violet.opacity(scheme == .dark ? 0.34 : 0.2)).frame(width: 420).blur(radius: 90).offset(x: 160, y: 40)
                     Circle().fill(Brand.red.opacity(scheme == .dark ? 0.24 : 0.14)).frame(width: 380).blur(radius: 90).offset(x: -120, y: 320)
                 }
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     if metal {
                         Text("Liquid Metal").font(.system(size: 34, weight: .black))
                             .foregroundStyle(.clear)
@@ -484,7 +535,7 @@ struct LookCurtainView: View {
                     } else {
                         Text("Glass").font(.system(size: 34, weight: .black))
                     }
-                    Text(metal ? "The website's look" : "Soft colour behind frosted cards").font(.subheadline).foregroundStyle(.secondary)
+                    Text(metal ? "The website's look" : "Soft colour behind frosted cards").type(.detail).foregroundStyle(.secondary)
                 }
             }
             .clipShape(shape)

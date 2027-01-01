@@ -130,8 +130,8 @@ struct WrappedStoryView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            VStack(spacing: 14) {
-                HStack(spacing: 10) {
+            VStack(spacing: 16) {
+                HStack(spacing: 8) {
                     HStack(spacing: 4) {
                         ForEach(pages.indices, id: \.self) { i in
                             Capsule().fill(.white.opacity(i <= at ? 0.9 : 0.22)).frame(height: 3)
@@ -166,7 +166,7 @@ struct WrappedStoryView: View {
                 })
 
                 if !pages.isEmpty {
-                    Text("\(at + 1) of \(pages.count)").font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(.white.opacity(0.55))
+                    Text("\(at + 1) of \(pages.count)").type(.note, .medium).monospacedDigit().foregroundStyle(.white.opacity(0.55))
                 }
             }
             .padding(.vertical, 8)
@@ -198,7 +198,7 @@ private struct WrappedLoadingCard: View {
             RoundedRectangle(cornerRadius: 6).fill(.white.opacity(0.12)).frame(width: 220, height: 16)
             Spacer()
         }
-        .padding(28)
+        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Color(white: 0.08)))
         .accessibilityLabel("Loading your season")
@@ -223,7 +223,7 @@ struct WrappedCardView: View {
 
     var body: some View {
         FitToHeight { content }
-            .padding(.horizontal, 28).padding(.top, 28).padding(.bottom, 40)
+            .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 40)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(.white)
             .background {
@@ -234,7 +234,7 @@ struct WrappedCardView: View {
                     if case .stat(_, _, _, _, _, _, _, let ghost) = page, !ghost.isEmpty {
                         Text(ghost).font(.system(size: 120, weight: .black)).italic().foregroundStyle(.white.opacity(0.05))
                             // Kept inside the card, clear of its edges (Arnan, 2026-12-03)
-                            .lineLimit(1).minimumScaleFactor(0.3).padding(.horizontal, 24).padding(.bottom, 20)
+                            .lineLimit(1).minimumScaleFactor(0.3).padding(.horizontal, 24).padding(.bottom, 16)
                             .accessibilityHidden(true)
                     }
                 }
@@ -246,8 +246,8 @@ struct WrappedCardView: View {
     @ViewBuilder private var content: some View {
         switch page {
         case let .stat(_, kicker, big, count, small, say, facts, _):
-            VStack(alignment: .leading, spacing: 14) {
-                Text(kicker).font(.headline).foregroundStyle(tone == Brand.violet ? .white.opacity(0.75) : tone)
+            VStack(alignment: .leading, spacing: 16) {
+                Text(kicker).type(.heading).foregroundStyle(tone == Brand.violet ? .white.opacity(0.75) : tone)
                 if let count {
                     CountUpText(value: shown, whole: count == count.rounded())
                         .font(.system(size: big.count >= 4 ? 84 : 112, weight: .heavy, design: .rounded))
@@ -257,48 +257,48 @@ struct WrappedCardView: View {
                 } else {
                     Text(big).font(.system(size: small ? 40 : 64, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
                 }
-                if !say.isEmpty { Text(say).font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true) }
+                if !say.isEmpty { Text(say).type(.title).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true) }
                 if !facts.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
                         ForEach(facts, id: \.self) { f in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 if let dot = f.dot { Circle().fill(dot).frame(width: 9, height: 9) }
-                                (Text(f.bold).fontWeight(.bold) + Text(" " + f.text).foregroundColor(.white.opacity(0.78))).font(.body)
+                                (Text(f.bold).fontWeight(.bold) + Text(" " + f.text).foregroundColor(.white.opacity(0.78))).type(.body)
                             }
                         }
                     }
-                    .padding(.top, 10)
+                    .padding(.top, 8)
                 }
                 Spacer(minLength: 0)
             }
         case let .badges(list):
             let gold = list.filter { $0.level == 3 }.count
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 Text("You earned \(list.count == 1 ? "a badge" : "\(list.count) badges")" + (gold > 0 ? ", \(gold) gold" : ""))
-                    .font(.headline).foregroundStyle(tone)
+                    .type(.heading).foregroundStyle(tone)
                 ForEach(Array(list.prefix(6).enumerated()), id: \.element.id) { i, b in
-                    HStack(spacing: 14) {
+                    HStack(spacing: 16) {
                         MedalView(symbol: b.badge.symbol, level: b.level, size: 46)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(b.badge.name).font(.headline)
+                            Text(b.badge.name).type(.heading)
                             (Text(Badge.levelNames[b.level]).foregroundColor(MedalView.metal(b.level)).fontWeight(.semibold)
-                             + Text(" · " + b.says).foregroundColor(.white.opacity(0.72))).font(.subheadline)
+                             + Text(" · " + b.says).foregroundColor(.white.opacity(0.72))).type(.detail)
                         }
                     }
                     .modifier(RiseIn(delay: Double(i) * 0.07, reduce: reduceMotion))
                 }
                 if list.count > 6 {
-                    Text("+\(list.count - 6) more. See them all in You › Badges.").font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                    Text("+\(list.count - 6) more. See them all in You › Badges.").type(.detail, .semibold).foregroundStyle(.white.opacity(0.7))
                 }
                 Spacer(minLength: 0)
             }
         case let .summary(d, empty, soFar):
             summary(d, empty: empty, soFar: soFar)
         case let .failed(name):
-            VStack(alignment: .leading, spacing: 14) {
-                Text(name).font(.headline).foregroundStyle(.white.opacity(0.75))
+            VStack(alignment: .leading, spacing: 16) {
+                Text(name).type(.heading).foregroundStyle(.white.opacity(0.75))
                 Text("Couldn't load it").font(.system(size: 40, weight: .heavy))
-                Text("Check your connection and try again.").font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                Text("Check your connection and try again.").type(.title).foregroundStyle(.white.opacity(0.85))
                 Spacer(minLength: 0)
             }
         }
@@ -313,32 +313,32 @@ struct WrappedCardView: View {
             (d.streak > 1 ? "\(d.streak)" : d.topPct > 0 ? "\(d.topPct)%" : "\(d.itemsDone)", d.streak > 1 ? "week streak" : d.topPct > 0 ? "top of the team" : "action items"),
         ]
         VStack(alignment: .leading, spacing: 16) {
-            Text(empty ? d.season.name : d.season.name + (soFar ? ", so far" : "")).font(.headline).foregroundStyle(.white.opacity(0.75))
+            Text(empty ? d.season.name : d.season.name + (soFar ? ", so far" : "")).type(.heading).foregroundStyle(.white.opacity(0.75))
             Text(empty ? "Not much here yet" : d.firstName).font(.system(size: 52, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.5)
             if empty {
-                Text("Once you've been to a meeting or finished a task this season, it shows up here.").font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                Text("Once you've been to a meeting or finished a task this season, it shows up here.").type(.title).foregroundStyle(.white.opacity(0.85))
             } else {
                 if let top = badges.first {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         MedalView(symbol: top.badge.symbol, level: top.level, size: 30)
-                        Text(top.badge.name).font(.title3.weight(.bold)).foregroundStyle(MedalView.metal(top.level))
+                        Text(top.badge.name).type(.title).foregroundStyle(MedalView.metal(top.level))
                     }
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                     ForEach(tiles.indices, id: \.self) { i in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(tiles[i].0).font(.system(size: 34, weight: .heavy, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                            Text(tiles[i].1).font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.7))
+                            Text(tiles[i].1).type(.detail, .medium).foregroundStyle(.white.opacity(0.7))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
+                        .padding(16)
                         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                 }
-                Text(soFar ? "And the season isn't over yet." : "That's a season to be proud of.").font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-                Text("System Overload · FRC 6059").font(.footnote.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(.white.opacity(0.5))
+                Text(soFar ? "And the season isn't over yet." : "That's a season to be proud of.").type(.title).foregroundStyle(.white.opacity(0.85))
+                Text("System Overload · FRC 6059").type(.eyebrow).foregroundStyle(.white.opacity(0.5))
             }
-            if !d.hasMarks { Text("Attendance couldn't be read, so shifts aren't counted here.").font(.footnote).foregroundStyle(.white.opacity(0.6)) }
+            if !d.hasMarks { Text("Attendance couldn't be read, so shifts aren't counted here.").type(.note).foregroundStyle(.white.opacity(0.6)) }
             Spacer(minLength: 0)
         }
     }

@@ -26,7 +26,7 @@ struct ActionItemDetailView: View {
         let edit = model.canChange(a)
         return Form {
             Section {
-                TextField("What needs doing?", text: $text, axis: .vertical).font(.title3.weight(.semibold)).focused($editing).disabled(!edit)
+                TextField("What needs doing?", text: $text, axis: .vertical).type(.title).focused($editing).disabled(!edit)
                 Toggle(isOn: Binding(get: { a.done }, set: { model.setDone(a, $0) })) { Label("Done", systemImage: "checkmark.circle") }.disabled(!edit)
             } footer: {
                 if a.done && !a.doneBy.isEmpty {
@@ -91,7 +91,7 @@ struct ActionItemDetailView: View {
             .listRowBackground(Color.row)
         }
         .scrollContentBackground(.hidden)
-        .appBackground(Brand.teal)
+        .appBackground()
         .navigationTitle(confidential ? "Confidential item" : "Action item")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
@@ -119,7 +119,7 @@ struct ReminderChips: View {
                 Button {
                     set(active ? on.filter { $0 != p } : (on + [p]).sorted())
                 } label: {
-                    Text("\(p)%").font(.subheadline.weight(.semibold)).monospacedDigit()
+                    Text("\(p)%").type(.detail, .semibold).monospacedDigit()
                         .frame(maxWidth: .infinity).padding(.vertical, 8)
                         .background(active ? AnyShapeStyle(Brand.wash(Brand.blue)) : AnyShapeStyle(Color.secondary.opacity(0.15)), in: Capsule())
                         .foregroundStyle(active ? .white : .primary)
@@ -215,7 +215,7 @@ struct TeamRemindersView: View {
                 Text(Date(timeIntervalSince1970: r.sendAt / 1000).formatted(.dateTime.weekday(.abbreviated).month().day().hour().minute()))
                 if let p = model.person(r.createdBy) { Text("· \(p.firstName)") }
             }
-            .font(.caption).foregroundStyle(.secondary)
+            .type(.label).foregroundStyle(.secondary)
         }
         .swipeActions {
             if model.isLead || r.createdBy == model.uid {

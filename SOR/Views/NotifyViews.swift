@@ -44,10 +44,10 @@ struct SendNotificationView: View {
                 Section("Sent") {
                     ForEach(model.broadcasts) { b in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(b.title).font(.body.weight(.medium))
-                            Text(b.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                            Text(b.title).type(.body, .medium)
+                            Text(b.body).type(.detail).foregroundStyle(.secondary).lineLimit(3)
                             Text("\(b.statusLabel) · \(b.byName) · \(Date(timeIntervalSince1970: b.at / 1000).formatted(.dateTime.month().day().hour().minute()))")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .type(.label).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -92,7 +92,7 @@ private struct PickPeopleView: View {
                         Text(p.name).foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: picked.contains(p.id) ? "checkmark.circle.fill" : "circle")
-                            .font(.title3).foregroundStyle(picked.contains(p.id) ? Color.accentColor : .secondary)
+                            .type(.title, .regular).foregroundStyle(picked.contains(p.id) ? Color.accentColor : .secondary)
                     }
                 }
                 .accessibilityAddTraits(picked.contains(p.id) ? .isSelected : [])
@@ -117,10 +117,10 @@ struct PeopleNotificationsView: View {
         List(people) { p in
             NavigationLink(value: p) {
                 HStack(spacing: 12) {
-                    Avatar(name: p.name, photoURL: p.photoURL, size: 34)
+                    Avatar(name: p.name, photoURL: p.photoURL, size: 32)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(p.name)
-                        Text(summary(p)).font(.caption).foregroundStyle(.secondary)
+                        Text(summary(p)).type(.label).foregroundStyle(.secondary)
                     }
                 }
             }

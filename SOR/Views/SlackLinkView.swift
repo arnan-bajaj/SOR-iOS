@@ -17,18 +17,18 @@ struct SlackLinkView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     Image("Logo").resizable().scaledToFit().frame(width: 72, height: 72).clipShape(Circle()).padding(.top, 40)
-                    Text("Link your Slack account").font(.title.weight(.bold)).multilineTextAlignment(.center)
+                    Text("Link your Slack account").type(.figure).multilineTextAlignment(.center)
                     Text("Students sign up for meetings in Slack: react to the week's post in #meeting-signups with a meeting's emoji and it shows up here. For Slack to work, the board needs to know which Slack account is yours.")
                         .foregroundStyle(.secondary).multilineTextAlignment(.center)
                     VStack(alignment: .leading, spacing: 8) {
                         Text("1. Open Slack and go to any channel, or a message to **@Team Board**.")
                         Text("2. Send this:")
                     }
-                    .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    .type(.detail).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
 
                     if failed {
                         Text("Couldn't make a code. The board's database rules may not be published yet. Try again in a minute.")
-                            .font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
+                            .type(.note).foregroundStyle(.red).multilineTextAlignment(.center)
                         Button("Try again") { makeCode() }.buttonStyle(.bordered)
                     } else if expired {
                         Text("That code expired.").foregroundStyle(.secondary)
@@ -51,19 +51,19 @@ struct SlackLinkView: View {
                             Link(destination: slack) { Label("Open Slack", systemImage: "arrow.up.forward.app") }
                         }
                         HStack(spacing: 8) { ProgressView(); Text("Waiting for Slack… This closes by itself.") }
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .type(.note).foregroundStyle(.secondary)
                     } else {
-                        HStack(spacing: 8) { ProgressView(); Text("Making your code…") }.font(.footnote).foregroundStyle(.secondary)
+                        HStack(spacing: 8) { ProgressView(); Text("Making your code…") }.type(.note).foregroundStyle(.secondary)
                     }
 
                     VStack(spacing: 8) {
                         HStack(spacing: 4) {
                             Text("Codes last 15 minutes.")
-                            if !code.isEmpty && !expired && !failed { Button("New code") { makeCode() }.font(.caption) }
+                            if !code.isEmpty && !expired && !failed { Button("New code") { makeCode() }.type(.label) }
                         }
                         Text("Not in the team Slack? Ask a lead to add you.")
                     }
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .type(.label).foregroundStyle(.tertiary)
 
                     Button("Sign out") { model.slackLinkShown = false; model.signOut() }.foregroundStyle(.secondary)
                 }

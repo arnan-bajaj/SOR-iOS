@@ -11,7 +11,7 @@ struct BoardRoomView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 Picker("Part", selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
-                Label("Only the Board and lead mentors can see this.", systemImage: "lock.fill").font(.caption).foregroundStyle(.secondary)
+                Label("Only the Board and lead mentors can see this.", systemImage: "lock.fill").type(.label).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 16).padding(.bottom, 8)
             switch part {
@@ -20,7 +20,7 @@ struct BoardRoomView: View {
             case .agendas: AgendaDocsList(track: .board)
             }
         }
-        .appBackground(Brand.red)
+        .appBackground()
         .navigationTitle("Board Room")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { model.wantBoardRoom() }
@@ -57,7 +57,7 @@ private struct BoardChannelView: View {
                     Button {
                         let t = text; text = ""
                         Task { await model.postToBoard(t) }
-                    } label: { Image(systemName: "arrow.up.circle.fill").font(.system(size: 34)).symbolRenderingMode(.hierarchical) }
+                    } label: { Image(systemName: "arrow.up.circle.fill").glyph(.action).symbolRenderingMode(.hierarchical) }
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
@@ -67,10 +67,10 @@ private struct BoardChannelView: View {
 
     private var seasonCard: some View {
         HStack(spacing: 12) {
-            IconTile(systemImage: "calendar.badge.clock", color: Brand.violet, size: 36)
+            IconTile(systemImage: "calendar.badge.clock", color: Brand.violet, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text("The team is on").font(.caption).foregroundStyle(.secondary)
-                Text(model.currentSeason.name).font(.headline)
+                Text("The team is on").type(.label).foregroundStyle(.secondary)
+                Text(model.currentSeason.name).type(.heading)
             }
             Spacer()
             if model.seasons.count > 1 {
@@ -87,7 +87,7 @@ private struct BoardChannelView: View {
 
     @ViewBuilder private func message(_ m: ChannelMessage) -> some View {
         if m.kind == "season" {
-            Label(m.text, systemImage: "calendar.badge.clock").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            Label(m.text, systemImage: "calendar.badge.clock").type(.label, .medium).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
         } else {
             let mine = m.authorId == model.uid
@@ -95,8 +95,8 @@ private struct BoardChannelView: View {
                 if !mine { PersonAvatar(id: m.authorId, size: 30) } else { Spacer(minLength: 40) }
                 VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
                     HStack(spacing: 8) {
-                        if !mine { Text(model.person(m.authorId)?.name ?? m.authorName).font(.caption.weight(.semibold)) }
-                        Text(Date(timeIntervalSince1970: m.createdAt / 1000), format: .dateTime.month(.abbreviated).day().hour().minute()).font(.caption2).foregroundStyle(.secondary)
+                        if !mine { Text(model.person(m.authorId)?.name ?? m.authorName).type(.label, .semibold) }
+                        Text(Date(timeIntervalSince1970: m.createdAt / 1000), format: .dateTime.month(.abbreviated).day().hour().minute()).type(.label).foregroundStyle(.secondary)
                     }
                     Text(m.text).textSelection(.enabled)
                         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -137,15 +137,15 @@ struct AgendaDocsList: View {
                     if let url = URL(string: g.url) {
                         Link(destination: url) {
                             HStack(spacing: 12) {
-                                IconTile(systemImage: "doc.richtext.fill", color: Brand.blue, size: 36)
+                                IconTile(systemImage: "doc.richtext.fill", color: Brand.blue, size: 40)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(g.title.isEmpty ? "Agenda" : g.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
-                                    Text("Google Doc · \(Day.pretty(g.date))").font(.caption).foregroundStyle(.secondary)
+                                    Text(g.title.isEmpty ? "Agenda" : g.title).type(.detail, .semibold).multilineTextAlignment(.leading)
+                                    Text("Google Doc · \(Day.pretty(g.date))").type(.label).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Image(systemName: "arrow.up.right").foregroundStyle(.secondary)
                             }
-                            .padding(12).glass(16)
+                            .padding(Space.s2).glass(16)
                         }
                         .foregroundStyle(.primary)
                     }
@@ -153,16 +153,16 @@ struct AgendaDocsList: View {
                 ForEach(d.agendas) { a in
                     NavigationLink(value: a) {
                         HStack(spacing: 12) {
-                            IconTile(systemImage: "list.bullet.rectangle.fill", color: Brand.violet, size: 36)
+                            IconTile(systemImage: "list.bullet.rectangle.fill", color: Brand.violet, size: 40)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(track.label) agenda").font(.subheadline.weight(.semibold))
+                                Text("\(track.label) agenda").type(.detail, .semibold)
                                 Text("\(Day.pretty(a.date))\(a.startTime.isEmpty ? "" : " · \(a.startTime)") · \(a.items.count) topics · \(a.totalMinutes) min")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .type(.label).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                         }
-                        .padding(12).glass(16)
+                        .padding(Space.s2).glass(16)
                     }
                     .buttonStyle(.plain)
                 }
@@ -176,7 +176,7 @@ struct AgendaDocView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(Track(rawValue: doc.track)?.label ?? "Meeting") agenda").font(.title2.weight(.bold))
+                    Text("\(Track(rawValue: doc.track)?.label ?? "Meeting") agenda").type(.title)
                     Text("\(Day.date(doc.date)?.formatted(.dateTime.weekday(.wide).month().day()) ?? doc.date)\(doc.startTime.isEmpty ? "" : " · \(doc.startTime)")").foregroundStyle(.secondary)
                 }
             }
@@ -186,13 +186,13 @@ struct AgendaDocView: View {
                     ForEach(Array(doc.items.enumerated()), id: \.offset) { _, it in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text(it.topic).font(.headline)
+                                Text(it.topic).type(.heading)
                                 Spacer()
-                                if it.minutes > 0 { Text("\(it.minutes) min").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+                                if it.minutes > 0 { Text("\(it.minutes) min").type(.label, .semibold).foregroundStyle(.secondary) }
                                 if !it.urgency.isEmpty { Pill(text: it.urgency.capitalized, tint: it.urgency == "high" ? .red : it.urgency == "medium" ? .orange : .secondary) }
                             }
-                            if !it.points.isEmpty { Text(it.points).font(.subheadline).foregroundStyle(.secondary) }
-                            if !it.who.isEmpty { Text("Who: \(it.who)").font(.caption).foregroundStyle(.secondary) }
+                            if !it.points.isEmpty { Text(it.points).type(.detail).foregroundStyle(.secondary) }
+                            if !it.who.isEmpty { Text("Who: \(it.who)").type(.label).foregroundStyle(.secondary) }
                         }
                         .padding(.vertical, 2)
                     }
@@ -211,7 +211,7 @@ struct AgendaDocView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .appBackground(Brand.violet)
+        .appBackground()
         .navigationBarTitleDisplayMode(.inline)
     }
 

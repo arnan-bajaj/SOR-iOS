@@ -12,8 +12,8 @@ struct YouView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                HeroPage(color: color) { hero } content: {
-                    RowGroup(level: .raised) {
+                HeroPage { hero } content: {
+                    RowGroup {
                         Button { model.showHelper = true } label: { RowLabel(title: "Ask the Helper", systemImage: "sparkles", color: Brand.violet) }
                         NavRow(value: YouPage.notifications) { RowLabel(title: "Notifications", systemImage: "bell.badge.fill", color: .red) }
                     }
@@ -69,7 +69,6 @@ struct YouView: View {
 
     private var subteams: [Subteam] { (model.profile?.subteamIds ?? []).compactMap { model.subteam($0) } }
     /// Lit in your first subteam's colour
-    private var color: Color { subteams.first?.color ?? Brand.blue }
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
@@ -85,8 +84,7 @@ struct YouView: View {
                 ForEach(subteams) { chip($0.name, $0.color) }
             }
         }
-        .padding(.top, Space.s1)
-        .heroSurface(color, "person.fill")
+        .heroSurface()
     }
 
     /// Readable on any hero colour, where a tinted pill isn't
@@ -95,7 +93,7 @@ struct YouView: View {
             if let dot { SubteamDot(color: dot, size: 8) }
             Text(text)
         }
-        .font(.caption.weight(.semibold))
+        .type(.label, .semibold)
         .padding(.horizontal, Space.tight).padding(.vertical, Space.half)
         .background(.primary.opacity(0.12), in: Capsule())
     }
@@ -112,7 +110,7 @@ struct YouView: View {
                         IconTile(systemImage: "rosette", color: Brand.violet, size: 32)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Badges")
-                            Text("Collect them across every season").font(.caption).foregroundStyle(.secondary)
+                            Text("Collect them across every season").type(.label).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -123,7 +121,7 @@ struct YouView: View {
                             RowLabel(title: s.name, systemImage: "trophy.fill", color: Brand.amber)
                             Spacer(minLength: 0)
                             if soFar { Pill(text: "So far", tint: Brand.amber) }
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            Image(systemName: "chevron.right").type(.note, .semibold).foregroundStyle(.tertiary)
                         }
                     }
                     .accessibilityLabel("\(s.name), wrapped\(soFar ? ", so far" : "")")
@@ -153,7 +151,7 @@ struct YouView: View {
     }
 
     private func count(_ text: String, _ color: Color) -> some View {
-        Text(text).font(.caption.weight(.semibold)).foregroundStyle(.white)
+        Text(text).type(.label, .semibold).foregroundStyle(.white)
             .padding(.horizontal, Space.s1).padding(.vertical, Space.half).background(color, in: Capsule())
     }
 
@@ -231,7 +229,7 @@ struct NotificationSettingsView: View {
                     Toggle(isOn: Binding(get: { model.pushOn(k) }, set: { model.setPush(k, $0) })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(k.label)
-                            Text(k.hint).font(.caption).foregroundStyle(.secondary)
+                            Text(k.hint).type(.label).foregroundStyle(.secondary)
                         }
                     }
                 }
