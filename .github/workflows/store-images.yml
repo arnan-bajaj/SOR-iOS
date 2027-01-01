@@ -1,0 +1,27 @@
+# Takes new pictures of the app and draws the App Store's header and search results images from them.
+# They end up in the log; tools/store-images.sh says how to get them out.
+name: App Store images
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/**]
+    paths: [tools/store-images.sh, tools/make-banners.swift, .github/workflows/store-images.yml]
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    name: Draw
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: brew install xcodegen
+      - name: Build for the Simulator
+        run: |
+          xcodegen generate
+          ./tools/ci/xcodebuild.sh -project SOR.xcodeproj -scheme SOR -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build
+      - name: Take the pictures and draw
+        env: { PAIRS: "signups:milestones tasks:timeline signups:mine" }
+        run: ./tools/store-images.sh build/sim/Build/Products/Debug-iphonesimulator/SOR.app

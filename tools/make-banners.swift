@@ -1,8 +1,12 @@
 import AppKit
 // App Store "Header" (21:9, 3840×1646) and "Search results" (3:2, 3840×2560) images, drawn from the demo screenshots.
 //   swift tools/make-banners.swift AppStore
+// The pictures are in AppStore/banner-shots (tools/store-images.sh takes them, 1320×2868). The sizes and places below were
+// worked out against what the App Store crops, over a few tries: for a new version change the pictures, not the numbers.
 let dir = CommandLine.arguments[1]
-let shots = ["1-home", "4-signups", "5-timeline", "2-board", "7-analytics"].compactMap { NSImage(contentsOfFile: "\(dir)/screenshots/\($0).png") }
+func shot(_ name: String) -> NSImage { NSImage(contentsOfFile: "\(dir)/banner-shots/\(name).png")! }
+/// The phone behind, in each image
+let behind = CommandLine.arguments.count > 3 ? [CommandLine.arguments[2], CommandLine.arguments[3]] : ["signups", "milestones"]
 let logo = NSImage(contentsOfFile: "\(dir)/../SOR/Resources/Assets.xcassets/Logo.imageset/Logo.png")!
 let cs = CGColorSpaceCreateDeviceRGB()
 
@@ -76,8 +80,8 @@ func save(_ rep: NSBitmapImageRep, _ name: String) {
 // top, so the words and the main phone sit in the middle 60% and below the top fifth; the outer edges are only background.
 save(canvas(3840, 1646) { ctx in
     background(ctx, 3840, 1646)
-    phone(ctx, shots[1], center: CGPoint(x: 3130, y: 700), height: 1380, angle: 5)
-    phone(ctx, shots[0], center: CGPoint(x: 2470, y: 760), height: 1560, angle: 0)
+    phone(ctx, shot(behind[0]), center: CGPoint(x: 3130, y: 700), height: 1380, angle: 5)
+    phone(ctx, shot("home"), center: CGPoint(x: 2470, y: 760), height: 1560, angle: 0)
     brand(ctx, x: 760, top: 1646 - 420, logo: 190, title: 140, sub: 64, width: 1180)
 }, "header.png")
 
@@ -85,8 +89,8 @@ save(canvas(3840, 1646) { ctx in
 // screens sit in the top half; the phones run off the bottom edge on purpose.
 save(canvas(3840, 2560) { ctx in
     background(ctx, 3840, 2560)
-    phone(ctx, shots[3], center: CGPoint(x: 3360, y: 1180), height: 2250, angle: 4)
-    phone(ctx, shots[0], center: CGPoint(x: 2560, y: 1250), height: 2400, angle: 0)
+    phone(ctx, shot(behind[1]), center: CGPoint(x: 3360, y: 1180), height: 2250, angle: 4)
+    phone(ctx, shot("home"), center: CGPoint(x: 2560, y: 1250), height: 2400, angle: 0)
     brand(ctx, x: 260, top: 2560 - 250, logo: 260, title: 190, sub: 92, width: 1650)
 }, "search-results.png")
 print("done")
