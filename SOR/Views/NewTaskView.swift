@@ -55,8 +55,7 @@ struct NewTaskView: View {
     private var canAdd: Bool { !title.trimmingCharacters(in: .whitespaces).isEmpty && !board.isEmpty && !saving }
 
     private var hero: some View {
-        HStack(alignment: .top, spacing: Space.tight) {
-            HeroTitle(eyebrow: model.currentSeason.name, title: "New task", detail: boardLine)
+        HeroTop(eyebrow: model.currentSeason.name, title: "New task", detail: boardLine) {
             Button { finish() } label: {
                 Image(systemName: "xmark").glyph(.button, .semibold).frame(width: 44, height: 44).background(.primary.opacity(0.12), in: Circle())
             }

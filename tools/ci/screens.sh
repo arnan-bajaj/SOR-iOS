@@ -22,6 +22,9 @@ shoot() { # name, light or dark, text size, then what to start the app with
 shoot home light large
 shoot homedark dark extra-small
 shoot homemetal light large -look metal
+shoot tasks light large -tab tasks
+shoot meetings light large -tab meetings
+shoot create light large -tab create
 shoot timeline light large -openNative timeline
 shoot board light large -openNative board -column milestones
 shoot milestone dark large -openNative task:t5

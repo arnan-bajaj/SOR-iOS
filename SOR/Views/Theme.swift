@@ -47,6 +47,14 @@ enum TypeRole {
     /// The empty space the font keeps above its capitals and below its baseline. It's why a gap of 16 to some text looks
     /// like 23; `.optical` takes it off.
     fileprivate func air(_ size: DynamicTypeSize) -> (top: CGFloat, bottom: CGFloat) {
+        let f = metrics(size)
+        return (f.ascender - f.capHeight, -f.descender)
+    }
+
+    /// How tall a line of it is once `.optical` has trimmed it: its capitals.
+    func capitals(_ size: DynamicTypeSize) -> CGFloat { metrics(size).capHeight }
+
+    private func metrics(_ size: DynamicTypeSize) -> UIFont {
         let ui: UIFont.TextStyle = switch self {
         case .display: .largeTitle
         case .figure: .title1
@@ -56,8 +64,7 @@ enum TypeRole {
         case .note: .footnote
         case .label, .eyebrow: .caption1
         }
-        let f = UIFont.preferredFont(forTextStyle: ui, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size)))
-        return (f.ascender - f.capHeight, -f.descender)
+        return UIFont.preferredFont(forTextStyle: ui, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size)))
     }
 
     private var style: Font.TextStyle {

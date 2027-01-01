@@ -22,10 +22,7 @@ struct TabHero<Extra: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s3) {
-            HStack(alignment: .top, spacing: Space.tight) {
-                HeroTitle(eyebrow: eyebrow, title: title, detail: detail)
-                HelperButton()
-            }
+            HeroTop(eyebrow: eyebrow, title: title, detail: detail) { HelperButton() }
             extra
         }
         .heroSurface()
@@ -35,6 +32,25 @@ struct TabHero<Extra: View>: View {
 extension TabHero where Extra == EmptyView {
     init(eyebrow: String = "", title: String, detail: String = "") {
         self.init(eyebrow: eyebrow, title: title, detail: detail) { EmptyView() }
+    }
+}
+
+/// A hero's words with its buttons beside them. The eyebrow and the buttons sit exactly where Home has the date and its
+/// buttons, so nothing moves when you change tabs: Home centres the date and the greeting, 12 apart, on a 44 row.
+struct HeroTop<Buttons: View>: View {
+    var eyebrow = ""
+    let title: String
+    var detail = ""
+    @ViewBuilder var buttons: Buttons
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let words = TypeRole.eyebrow.capitals(size) + Space.tight + TypeRole.heading.capitals(size)
+        let row = max(44, words)
+        HStack(alignment: .top, spacing: Space.tight) {
+            HeroTitle(eyebrow: eyebrow, title: title, detail: detail).padding(.top, (row - words) / 2)
+            HStack(spacing: Space.tight) { buttons }.frame(height: row)
+        }
     }
 }
 
