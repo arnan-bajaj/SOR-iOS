@@ -6,7 +6,7 @@ Copy each block into App Store Connect › SOR Team Board › iOS App 1.0 (and A
 - **Header** (Product Page Information › Header and Search Results): `AppStore/header.png` (3840 × 1646, 21:9)
 - **Search results:** `AppStore/search-results.png` (3840 × 2560, 3:2)
 - **App previews (videos):** optional; none for 1.0.
-- `AppStore/screenshots/` holds the raw captures (with transparency): don't upload those. `tools/make-banners.swift` redraws the header images.
+- `AppStore/screenshots/` holds the raw captures (with transparency): don't upload those. The header and search results images are drawn from `AppStore/banner-shots/` by `tools/make-banners.swift`; GitHub › Actions › App Store images takes new pictures and draws both (`tools/store-images.sh`).
 
 ---
 
@@ -24,6 +24,25 @@ Copy each block into App Store Connect › SOR Team Board › iOS App 1.0 (and A
 
 ```
 Everything System Overload Robotics runs on, in your pocket: your tasks, the meeting calendar, signups, check-in and the Board's action items.
+```
+
+**What's New in This Version** (4000 max): 1.3.0
+
+```
+Home opens on our robot
+• A picture of the team's robot fills the top of Home and shifts as you tilt your phone.
+• The meeting that's on or next floats over it on glass, with Scan to check in and I'm here right there when it's time.
+• Your tasks, what's due soon and your action items are counted just below.
+
+A new look on every tab
+• Tasks, Create, Meetings and You open the same way as Home, with one headline at the top.
+• Tasks counts what's to do, in progress and late.
+• Spacing and text sizes match on every page, and lists are easier to read.
+
+Milestones
+• What comes from the Timeline has its own Milestones tab on every board and in My Work, grouped by goal. The other columns hold only everyday tasks.
+• Every goal and milestone has a project manager.
+• Each one shows when it starts, what it waits on, what it holds up, and how long that leaves before the next competition.
 ```
 
 **Description**
@@ -65,7 +84,7 @@ robotics,FRC,FIRST,team,tasks,kanban,meetings,signups,attendance,check-in,action
 - **Support URL:** https://team.systemoverload.org/support
 - **Marketing URL:** https://team.systemoverload.org (optional)
 - **Copyright:** `2026 System Overload Robotics`
-- **Version:** 1.1 · **Build:** 202612031946 (or newer)
+- **Version:** 1.3.0 · **Build:** 202701010251 (or newer)
 
 ## App Review Information
 

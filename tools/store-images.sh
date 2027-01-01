@@ -35,14 +35,8 @@ shoot() { # name, then what to start the app with
 }
 shoot home
 shoot signups -tab meetings -page signups
-shoot tasks -tab tasks
-shoot milestones -openNative board -column milestones
 shoot timeline -openNative timeline
-shoot mine -openNative mine
 picture() { echo "PICTURE BEGIN $(basename "$1")"; base64 -b 1000 -i "$1"; echo "PICTURE END $(basename "$1")"; }
 for f in "$OUT"/*.png; do picture "$f"; done
-for pair in ${PAIRS:-signups:milestones}; do
-  swift tools/make-banners.swift AppStore "${pair%:*}" "${pair#*:}"
-  cp AppStore/header.png "build/header-${pair%:*}.png"; cp AppStore/search-results.png "build/search-${pair#*:}.png"
-done
-for f in build/header-*.png build/search-*.png; do picture "$f"; done
+swift tools/make-banners.swift AppStore
+picture AppStore/header.png; picture AppStore/search-results.png

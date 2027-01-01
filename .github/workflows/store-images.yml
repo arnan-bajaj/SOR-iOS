@@ -23,5 +23,4 @@ jobs:
           xcodegen generate
           ./tools/ci/xcodebuild.sh -project SOR.xcodeproj -scheme SOR -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build
       - name: Take the pictures and draw
-        env: { PAIRS: "signups:milestones tasks:timeline signups:mine" }
         run: ./tools/store-images.sh build/sim/Build/Products/Debug-iphonesimulator/SOR.app
