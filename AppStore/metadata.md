@@ -43,6 +43,9 @@ Milestones
 • What comes from the Timeline has its own Milestones tab on every board and in My Work, grouped by goal. The other columns hold only everyday tasks.
 • Every goal and milestone has a project manager.
 • Each one shows when it starts, what it waits on, what it holds up, and how long that leaves before the next competition.
+
+A new app icon
+• The gear and wings, drawn to be clear at any size. It follows your iPhone's light or dark theme.
 ```
 
 **Description**
@@ -84,7 +87,7 @@ robotics,FRC,FIRST,team,tasks,kanban,meetings,signups,attendance,check-in,action
 - **Support URL:** https://team.systemoverload.org/support
 - **Marketing URL:** https://team.systemoverload.org (optional)
 - **Copyright:** `2026 System Overload Robotics`
-- **Version:** 1.3.0 · **Build:** 202701010251 (or newer)
+- **Version:** 1.3.0 · **Build:** the newest 1.3.0 on TestFlight (202701010251 still has the old icon)
 
 ## App Review Information
 

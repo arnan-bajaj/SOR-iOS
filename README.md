@@ -51,7 +51,7 @@ open SOR.xcodeproj
 - `tools/testflight.rb`: lists the TestFlight builds and expires a version's (GitHub › Actions › TestFlight builds › Run workflow).
 - `tools/design-audit.py`: lists any gap off the 8-point grid and any text off the type scale. Run it after changing a screen.
 - `tools/plan-test/run.sh`: checks the Timeline's plan (`SeasonPlan.swift`) against the website's own answers. Run it after changing either.
-- `tools/make-icon.swift`: draws the app icon (`swift tools/make-icon.swift out.png`).
+- `tools/make-icon.py`: draws the app icon for both apps: light, dark and tinted (`python3 tools/make-icon.py ../SOR-Android`). The Home Screen picks by the phone's theme; the App Store shows the dark one, which is why every size is listed in `AppIcon.appiconset`.
 
 ### TestFlight from GitHub
 
