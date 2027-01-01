@@ -22,10 +22,15 @@ struct NewTaskView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if onDone != nil { // the Create tab opens like the other tabs; a sheet keeps its small title
+                    Section { HeroTitle(title: "New task", detail: boardLine) }
+                        .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Space.s3, trailing: 0))
+                }
                 Section {
                     TextField("What needs doing?", text: $title, axis: .vertical).font(.title3).focused($titleFocused)
                     TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...)
                 }
+                .listRowBackground(Color.row)
                 Section {
                     Picker("Board", selection: $board) {
                         ForEach(model.boards) { s in
@@ -34,23 +39,26 @@ struct NewTaskView: View {
                     }
                     Button { pickingPeople = true } label: {
                         HStack {
-                            Text("Owner").foregroundStyle(.primary)
+                            Text("Owner").foregroundStyle(Color.primary)
                             Spacer()
-                            Text(owners.isEmpty ? "Nobody yet" : owners.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(.secondary)
+                            Text(owners.isEmpty ? "Nobody yet" : owners.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(Color.secondary)
                         }
                     }
                     Toggle("Due date", isOn: $hasDue.animation())
                     if hasDue { DatePicker("Due", selection: $due, displayedComponents: .date) }
                     Picker("Priority", selection: $priority) { ForEach(Priority.allCases) { Text($0.label).tag($0) } }
                 }
+                .listRowBackground(Color.row)
                 Section {
                     Text("Slack reminds the owner when 90% of the time is up, like tasks made on the website.").font(.footnote).foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear)
             }
             .scrollContentBackground(.hidden)
-            .appBackground()
-            .navigationTitle("New task")
+            .contentMargins(.top, onDone == nil ? nil : 0, for: .scrollContent)
+            .background(alignment: .top) { if onDone != nil { HeroBackdrop(color: color, symbol: "plus").frame(height: 192) } }
+            .appBackground(color)
+            .navigationTitle(onDone == nil ? "New task" : "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { finish() } }
@@ -73,6 +81,10 @@ struct NewTaskView: View {
         }
         .presentationDragIndicator(.visible)
     }
+
+    /// Lit in the colour of the board it's going on
+    private var color: Color { model.subteam(board)?.color ?? Brand.blue }
+    private var boardLine: String { model.subteam(board).map { "For \($0.name)" } ?? "Pick a board" }
 
     private func finish() {
         if let onDone { onDone() } else { dismiss() }

@@ -9,25 +9,18 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    header
-                    if model.demo && !Self.screenshots { demoBanner }
+            HeroPage(color: heroColor) { hero } content: {
+                VStack(spacing: Space.s2) {
                     stats
-                    if let m = model.meetingNow { hereCard(m) }
-                    else if let sh = model.openShifts.first, let e = sh.event { hereCard(e) }
-                    HomeTimeline()
-                    if let next = nextMeeting { nextUp(next) }
-                    if let comp = model.nextCompetition { competitionCard(comp) }
-                    comingUp
-                    myWork
+                    if model.demo && !Self.screenshots { demoBanner }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 28)
+                HomeTimeline()
+                // The hero already shows the next meeting unless one is on now
+                if let next = nextMeeting, next.id != heroMeeting?.id { nextUp(next) }
+                if let comp = model.nextCompetition { competitionCard(comp) }
+                comingUp
+                myWork
             }
-            .scrollIndicators(.hidden)
-            .appBackground()
-            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
             .navigationDestination(for: WebLink.self) { WebPageView(title: $0.title, path: $0.path) }
             .navigationDestination(for: TasksPage.self) { $0.screen }
@@ -38,7 +31,7 @@ struct HomeView: View {
     }
 
     /// The date tile (Next up) and the countdown ring (Next competition) share a width, so the titles beside them line up.
-    private static let leadWidth: CGFloat = 66
+    private static let leadWidth: CGFloat = 64
 
     // MARK: Header
 
@@ -47,26 +40,65 @@ struct HomeView: View {
         return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"
     }
 
-    private var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
-                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary).tracking(0.6)
-                Text("\(greeting), \(model.profile?.firstName ?? "")").font(.system(size: 30, weight: .bold, design: Look.isMetal ? .default : .rounded))
-                    .foregroundStyle(Look.isMetal ? AnyShapeStyle(Look.silver) : AnyShapeStyle(.primary))
-                    .lineLimit(2).minimumScaleFactor(0.8)
+    /// What Home is about right now: the meeting that's on (or open for check-in), else the next one.
+    private var liveMeeting: CalEvent? { model.meetingNow ?? model.openShifts.first?.event }
+    private var heroMeeting: CalEvent? { liveMeeting ?? nextMeeting }
+    private var heroColor: Color { heroMeeting.map(kindColor) ?? Brand.blue }
+
+    /// Edge to edge, up behind the clock, lit in the meeting's colour. It holds the screen's one big headline.
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: Space.s4) {
+            topRow
+            if let m = liveMeeting {
+                // Ticks every minute, so "Check-in opens at …" turns into the button when the half hour before arrives
+                TimelineView(.everyMinute) { _ in heroLive(m) }
+            } else if let m = nextMeeting {
+                Button { openMeeting = m } label: { heroHeadline(m, eyebrow: "Next up · \(relative(m))") }
+                    .buttonStyle(PressableStyle()).foregroundStyle(.primary)
+            } else {
+                Text("\(greeting), \(model.profile?.firstName ?? "")").type(.display)
             }
-            Spacer()
+        }
+        .heroSurface(heroColor, heroMeeting.map(kindSymbol))
+    }
+
+    /// Quiet on purpose: the headline below is what should be read first.
+    private var topRow: some View {
+        HStack(spacing: Space.tight) {
+            VStack(alignment: .leading, spacing: Space.half) {
+                Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day())).type(.eyebrow).foregroundStyle(.primary.opacity(0.7))
+                if heroMeeting != nil {
+                    Text("\(greeting), \(model.profile?.firstName ?? "")").type(.heading).lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
             HelperButton()
             Button { tab = .you } label: {
                 Avatar(name: model.profile?.name ?? "", photoURL: model.authPhoto, size: Look.isMetal ? 38 : 44)
                     .overlay(Circle().stroke(.white.opacity(Look.isMetal ? 0 : 0.25), lineWidth: 1.5))
                     .metalRing(width: 3)
-                    .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
             }
             .accessibilityLabel("You")
         }
-        .padding(.top, 12)
+    }
+
+    private func heroHeadline(_ m: CalEvent, eyebrow: String, live: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: Space.s1) {
+            HStack(spacing: Space.s1) {
+                if live { Circle().fill(.green).frame(width: 8, height: 8) }
+                Text(eyebrow).type(.eyebrow).foregroundStyle(.primary.opacity(0.8))
+            }
+            Text(m.title).type(.display).lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                .foregroundStyle(Look.isMetal ? AnyShapeStyle(Look.silver) : AnyShapeStyle(.primary))
+            HStack(spacing: Space.s1) {
+                Image(systemName: m.place.isEmpty ? "video.fill" : "mappin.circle.fill")
+                Text(m.place.isEmpty ? (m.service.isEmpty ? m.whenLabel : "\(m.whenLabel) · \(m.service)") : "\(m.whenLabel) · \(m.shortPlace)").multilineTextAlignment(.leading)
+                if !live && model.amGoing(m.id) { Label("Going", systemImage: "checkmark.circle.fill").fontWeight(.semibold) }
+            }
+            .type(.detail).foregroundStyle(.primary.opacity(0.8))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     // MARK: Demo
@@ -89,14 +121,14 @@ struct HomeView: View {
             }
             Spacer()
             if Look.isMetal {
-                Button { model.leaveDemo() } label: { Text("Sign in").font(.subheadline.weight(.medium)).padding(.horizontal, 14).frame(height: 32).metalPill() }
+                Button { model.leaveDemo() } label: { Text("Sign in").font(.subheadline.weight(.medium)).padding(.horizontal, 16).frame(height: 32).metalPill() }
                     .buttonStyle(MetalPressStyle())
             } else {
                 Button("Sign in") { model.leaveDemo() }.font(.subheadline.weight(.semibold)).buttonStyle(.bordered)
             }
         }
         .padding(12)
-        .glass(18, tint: Brand.amber)
+        .glass(16, tint: Brand.amber)
     }
 
     // MARK: Stats
@@ -104,140 +136,69 @@ struct HomeView: View {
     private var stats: some View {
         let mine = model.myOpenTasks
         let soon = mine.filter { (Day.until($0.dueDate) ?? 99) <= 3 }.count
-        return HStack(spacing: 10) {
-            Button { tab = .tasks } label: { StatTile(value: "\(mine.count)", label: "My tasks", systemImage: "checklist", color: Brand.blue) }
-            StatTile(value: "\(soon)", label: "Due soon", systemImage: "clock.badge.exclamationmark", color: soon > 0 ? Brand.amber : .secondary)
-            StatTile(value: "\(model.myOpenActionItems.count)", label: "Action items", systemImage: "checkmark.circle", color: Brand.teal)
-        }
-        .buttonStyle(.plain)
-        .animation(.snappy, value: mine.count)
+        return StatStrip(stats: [
+            .init(value: mine.count, label: "My tasks", color: Brand.blue) { tab = .tasks },
+            .init(value: soon, label: "Due soon", color: soon > 0 ? Brand.amber : .secondary),
+            .init(value: model.myOpenActionItems.count, label: "Action items", color: Brand.teal),
+        ])
     }
 
     // MARK: At a meeting: check in, and "I'm here"
 
-    private func hereCard(_ m: CalEvent) -> some View {
-        // Ticks every minute, so "Check-in opens at …" turns into the Check in button when the half hour before arrives
-        TimelineView(.everyMinute) { _ in
-            Group { if Look.isMetal { metalHereCard(m) } else { glassHereCard(m) } }
-        }
-    }
-
-    /// Liquid metal: the website's meeting card. Solid graphite with a chrome edge, "Now" in the accent, a green dot by
-    /// the title, and one main action in liquid metal (Check in when it's open, else I'm here); the other is a plain pill.
-    private func metalHereCard(_ m: CalEvent) -> some View {
+    /// The meeting that's on: one main action (check in when it's open, else I'm here); the other is the quiet button.
+    private func heroLive(_ m: CalEvent) -> some View {
         let canCheckIn = model.openShifts.contains { $0.id == m.id }
         let marked = model.myMarks.first { $0.meetingId == m.id }
         let checkInIsMain = canCheckIn && marked == nil
-        return VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text("Now").font(.subheadline.weight(.semibold)).foregroundStyle(Look.accent)
-                    Text(m.startDate.formatted(.dateTime.month(.abbreviated).day())).font(.subheadline).foregroundStyle(.secondary)
+        return VStack(alignment: .leading, spacing: Space.s3) {
+            heroHeadline(m, eyebrow: m.startDate > Date() ? "Starting soon" : "Happening now", live: true)
+            VStack(alignment: .leading, spacing: Space.s1) {
+                if let marked, let st = MarkStatus(rawValue: marked.status) {
+                    note("Checked in · \(st.label)", "checkmark.seal.fill")
+                } else if canCheckIn {
+                    Button { checkingIn = true } label: { heroAction("Scan to check in", "qrcode.viewfinder", main: true) }
+                        .buttonStyle(PressableStyle())
+                } else if let opens = model.checkInOpens(m) {
+                    note("Check-in opens at \(opens.formatted(date: .omitted, time: .shortened))", "clock")
                 }
-                HStack(spacing: 10) {
-                    Circle().fill(kindColor(m)).frame(width: 9, height: 9)
-                    Text(m.title).font(.title3.weight(.semibold))
+                if model.imHere {
+                    note("The team knows you're here", "hand.wave.fill")
+                } else {
+                    Button {
+                        sendingHere = true
+                        Task { await model.announceArrival(); sendingHere = false }
+                    } label: { heroAction("I'm here, open the door", "hand.wave.fill", main: !checkInIsMain, busy: sendingHere) }
+                        .buttonStyle(PressableStyle())
+                        .disabled(sendingHere)
                 }
-                Text("\(m.whenLabel)   \(m.shortPlace)").font(.subheadline).foregroundStyle(.secondary)
             }
-            if let marked, let st = MarkStatus(rawValue: marked.status) {
-                Label("Checked in · \(st.label)", systemImage: "checkmark.seal.fill").font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 14).frame(height: 34).metalPill()
-            } else if canCheckIn {
-                Button { checkingIn = true } label: {
-                    Label("Check in", systemImage: "qrcode.viewfinder").font(.headline)
-                        .frame(maxWidth: .infinity).frame(height: 50).liquidMetal()
-                }
-                .buttonStyle(MetalPressStyle())
-            } else if let opens = model.checkInOpens(m) {
-                Label("Check-in opens at \(opens.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            if model.imHere {
-                Label("The team knows you're here", systemImage: "hand.wave").font(.subheadline).foregroundStyle(.secondary)
-            } else {
-                Button {
-                    sendingHere = true
-                    Task { await model.announceArrival(); sendingHere = false }
-                } label: {
-                    let label = HStack { if sendingHere { ProgressView() } else { Image(systemName: "hand.raised") }; Text("I'm here") }
-                        .frame(maxWidth: .infinity)
-                    if checkInIsMain {
-                        label.font(.subheadline.weight(.medium)).frame(height: 40).metalPill()
-                    } else {
-                        label.font(.headline).frame(height: 50).liquidMetal()
-                    }
-                }
-                .buttonStyle(MetalPressStyle())
-                .disabled(sendingHere)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)  // full width even when no button stretches it (after I'm here)
-        .padding(18)
-        .glass(16)
-        // The meeting that's on right now gets a slow-moving metal edge; everything else keeps the still chrome line
-        .overlay {
-            LiquidMetalFill(speed: 0.6)
-                .mask(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(lineWidth: 2.5))
-                .allowsHitTesting(false)
         }
     }
 
-    private func glassHereCard(_ m: CalEvent) -> some View {
-        let canCheckIn = model.openShifts.contains { $0.id == m.id }
-        let marked = model.myMarks.first { $0.meetingId == m.id }
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Circle().fill(.green).frame(width: 9, height: 9)
-                    .overlay(Circle().stroke(.green.opacity(0.4), lineWidth: 6).scaleEffect(1.6))
-                Text("HAPPENING NOW").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.85)).tracking(0.8)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(m.title).font(.title2.weight(.bold)).foregroundStyle(.white)
-                Text("\(m.whenLabel) · \(m.shortPlace)").font(.subheadline).foregroundStyle(.white.opacity(0.8))
-            }
-            if let marked, let st = MarkStatus(rawValue: marked.status) {
-                Label("Checked in · \(st.label)", systemImage: "checkmark.seal.fill").font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 12).padding(.vertical, 8).background(.white.opacity(0.2), in: Capsule()).foregroundStyle(.white)
-            } else if canCheckIn {
-                Button { checkingIn = true } label: {
-                    Label("Scan to check in", systemImage: "qrcode.viewfinder").font(.headline)
-                        .frame(maxWidth: .infinity).frame(height: 50)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                        .foregroundStyle(kindColor(m))
-                }
-                .buttonStyle(PressableStyle())
-            } else if let opens = model.checkInOpens(m) {
-                Label("Check-in opens at \(opens.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
-                    .font(.subheadline).foregroundStyle(.white.opacity(0.85))
-            }
-            if model.imHere {
-                Label("The team knows you're here", systemImage: "hand.wave.fill").font(.subheadline).foregroundStyle(.white.opacity(0.85))
-            } else {
-                Button {
-                    sendingHere = true
-                    Task { await model.announceArrival(); sendingHere = false }
-                } label: {
-                    HStack { if sendingHere { ProgressView().tint(.white) } else { Image(systemName: "hand.wave.fill") }; Text("I'm here, open the door") }
-                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 44)
-                        .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 13, style: .continuous)).foregroundStyle(.white)
-                }
-                .buttonStyle(PressableStyle())
-                .disabled(sendingHere)
-            }
+    private func note(_ text: String, _ symbol: String) -> some View {
+        Label(text, systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.primary.opacity(0.85)).frame(minHeight: Space.s4)
+    }
+
+    @ViewBuilder private func heroAction(_ title: String, _ symbol: String, main: Bool, busy: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+        let label = HStack(spacing: Space.s1) {
+            if busy { ProgressView().tint(main && !Look.isMetal ? Color.page : nil) } else { Image(systemName: symbol) }
+            Text(title)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)  // full width even when no button stretches it (after I'm here)
-        .padding(18)
-        .background(Brand.wash(kindColor(m)), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: kindColor(m).opacity(0.35), radius: 18, y: 10)
+        .font(main ? .headline : .subheadline.weight(.semibold))
+        .frame(maxWidth: .infinity).frame(minHeight: 48)
+        if Look.isMetal {
+            if main { label.liquidMetal() } else { label.metalPill() }
+        } else if main {
+            label.foregroundStyle(Color.page).background(.primary, in: shape)
+        } else {
+            label.background(.primary.opacity(0.12), in: shape)
+        }
     }
 
     // MARK: Next up
 
-    private var nextMeeting: CalEvent? {
-        let now = Date().timeIntervalSince1970 * 1000
-        return model.events.first { !$0.allDay && $0.start > now && !model.isCancelled($0) && $0.id != model.meetingNow?.id }
-    }
+    private var nextMeeting: CalEvent? { model.nextMeeting }
 
     private func nextUp(_ e: CalEvent) -> some View {
         let c = kindColor(e)
@@ -245,15 +206,15 @@ struct HomeView: View {
             HStack(spacing: 16) {
                 VStack(spacing: 0) {
                     Text(e.startDate.formatted(.dateTime.weekday(.abbreviated)).uppercased()).font(.caption2.weight(.bold)).foregroundStyle(c)
-                    Text(e.startDate.formatted(.dateTime.day())).font(.system(size: 28, weight: .bold, design: .rounded))
+                    Text(e.startDate.formatted(.dateTime.day())).type(.figure)
                     Text(e.startDate.formatted(.dateTime.month(.abbreviated))).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                 }
-                .frame(width: Self.leadWidth, height: 74)
-                .background(Look.isMetal ? AnyShapeStyle(Look.surface2) : AnyShapeStyle(c.opacity(0.16)), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("NEXT UP · \(relative(e))").font(.caption.weight(.bold)).foregroundStyle(c).tracking(0.5)
+                .frame(width: Self.leadWidth, height: 72)
+                .glass(Radius.inner, tint: c, level: .sunken)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Next up · \(relative(e))").type(.eyebrow).foregroundStyle(c)
                     Text(e.title).font(.headline).multilineTextAlignment(.leading).lineLimit(2)
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         Image(systemName: e.place.isEmpty ? "video.fill" : "mappin.circle.fill").foregroundStyle(.secondary)
                         Text(e.place.isEmpty ? (e.service.isEmpty ? e.whenLabel : "\(e.whenLabel) · \(e.service)") : "\(e.whenLabel) · \(e.shortPlace)")
                             .lineLimit(1)
@@ -265,8 +226,8 @@ struct HomeView: View {
                     Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.green).symbolRenderingMode(.hierarchical)
                 }
             }
-            .padding(14)
-            .glass(22, tint: c)
+            .padding(16)
+            .glass(24, tint: c)
         }
         .buttonStyle(PressableStyle())
         .foregroundStyle(.primary)
@@ -276,9 +237,9 @@ struct HomeView: View {
         let n = Day.until(e.dayKey) ?? 0
         if n == 0 {
             let mins = Int((e.start - Date().timeIntervalSince1970 * 1000) / 60_000)
-            return mins < 60 ? "IN \(max(1, mins)) MIN" : "TODAY"
+            return mins < 60 ? "in \(max(1, mins)) min" : "today"
         }
-        return n == 1 ? "TOMORROW" : "IN \(n) DAYS"
+        return n == 1 ? "tomorrow" : "in \(n) days"
     }
 
     // MARK: Competition
@@ -290,20 +251,20 @@ struct HomeView: View {
                 ZStack {
                     Ring(progress: 1 - Double(min(days, 120)) / 120, color: Brand.red, width: 7)
                     VStack(spacing: -2) {
-                        Text("\(days)").font(.system(size: 21, weight: .bold, design: .rounded)).monospacedDigit().minimumScaleFactor(0.7)
+                        Text("\(days)").type(.title).monospacedDigit().minimumScaleFactor(0.7)
                         Text(days == 1 ? "day" : "days").font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                     }
                 }
                 .frame(width: Self.leadWidth, height: Self.leadWidth)
                 VStack(alignment: .leading, spacing: 4) {
-                    Label("Next competition", systemImage: "trophy.fill").font(.caption.weight(.bold)).foregroundStyle(Brand.red).textCase(.uppercase)
+                    Label("Next competition", systemImage: "trophy.fill").type(.eyebrow).foregroundStyle(Brand.red)
                     Text(c.title).font(.headline).multilineTextAlignment(.leading)
                     Text(c.startDate.formatted(.dateTime.weekday(.wide).month().day())).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(14)
-            .glass(22, tint: Brand.red)
+            .padding(16)
+            .glass(24, tint: Brand.red)
         }
         .buttonStyle(PressableStyle())
         .foregroundStyle(.primary)
@@ -313,7 +274,7 @@ struct HomeView: View {
 
     private var comingUp: some View {
         let list = model.upcoming.filter { !$0.allDay && $0.id != nextMeeting?.id && $0.id != model.meetingNow?.id }.prefix(8)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 SectionTitle(text: "Coming up")
                 Button("See all") { tab = .meetings }.font(.subheadline.weight(.medium))
@@ -324,7 +285,7 @@ struct HomeView: View {
                 Text("Nothing else on the calendar.").foregroundStyle(.secondary)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         ForEach(Array(list)) { e in
                             Button { openMeeting = e } label: { miniMeeting(e) }.buttonStyle(PressableStyle()).foregroundStyle(.primary)
                         }
@@ -350,8 +311,8 @@ struct HomeView: View {
             Text(e.whenLabel).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
         .padding(12)
-        .frame(width: 160, height: 116, alignment: .topLeading)
-        .glass(18, tint: c)
+        .frame(width: 160, height: 120, alignment: .topLeading)
+        .glass(16, tint: c)
     }
 
     // MARK: My work
@@ -359,7 +320,7 @@ struct HomeView: View {
     private var myWork: some View {
         let mine = model.myOpenTasks
         let items = model.myOpenActionItems
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 8) {
             SectionTitle(text: "My work")
             if !model.loaded.contains("tasks") {
                 SkeletonRows(count: 3)
@@ -369,8 +330,8 @@ struct HomeView: View {
                     Text("Nothing assigned to you right now.").foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .glass(18)
+                .padding(16)
+                .glass(16)
             } else {
                 ForEach(mine) { t in
                     NavigationLink(value: t) { TaskRow(task: t, showBoard: true) }.buttonStyle(.plain)
@@ -381,8 +342,9 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(items) { a in ActionItemRow(item: a) }
                 }
-                .padding(14)
-                .glass(18, tint: Brand.teal)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .glass(16, tint: Brand.teal)
             }
         }
     }

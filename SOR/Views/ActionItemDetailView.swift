@@ -43,11 +43,11 @@ struct ActionItemDetailView: View {
                 }
                 Button { picking = true } label: {
                     HStack {
-                        Text("Who").foregroundStyle(.primary)
+                        Text("Who").foregroundStyle(Color.primary)
                         Spacer()
-                        if a.ownerUids.isEmpty { Text("Nobody").foregroundStyle(.secondary) } else {
+                        if a.ownerUids.isEmpty { Text("Nobody").foregroundStyle(Color.secondary) } else {
                             AvatarStack(ids: a.ownerUids, size: 20)
-                            Text(a.ownerUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1)
+                            Text(a.ownerUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(Color.secondary).lineLimit(1)
                         }
                     }
                 }
@@ -210,7 +210,7 @@ struct TeamRemindersView: View {
     private func reminderRow(_ r: TeamReminder) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(r.text)
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Image(systemName: r.sent ? "checkmark.circle.fill" : "clock")
                 Text(Date(timeIntervalSince1970: r.sendAt / 1000).formatted(.dateTime.weekday(.abbreviated).month().day().hour().minute()))
                 if let p = model.person(r.createdBy) { Text("· \(p.firstName)") }

@@ -42,9 +42,10 @@ struct TaskDetailView: View {
                     .disabled(!edit)
                     .onSubmit { saveTitle(t) }
                 if let s = model.subteam(t.subteamId) {
-                    HStack(spacing: 6) { SubteamDot(color: s.color); Text(s.name).foregroundStyle(.secondary) }.font(.subheadline)
+                    HStack(spacing: 8) { SubteamDot(color: s.color); Text(s.name).foregroundStyle(.secondary) }.font(.subheadline)
                 }
             }
+            .listRowBackground(Color.row)
             Section {
                 Picker("Status", selection: Binding(get: { t.columnId }, set: { model.move(t, to: $0) })) {
                     ForEach(model.columns(for: t.subteamId)) { Text($0.name).tag($0.id) }
@@ -54,12 +55,12 @@ struct TaskDetailView: View {
                 dueRow(t)
                 Button { pickingPeople = true } label: {
                     HStack {
-                        Text(plan ? (t.assigneeUids.count > 1 ? "Project managers" : "Project manager") : "Owner").foregroundStyle(.primary)
+                        Text(plan ? (t.assigneeUids.count > 1 ? "Project managers" : "Project manager") : "Owner").foregroundStyle(Color.primary)
                         Spacer()
-                        if t.assigneeUids.isEmpty { Text("Nobody").foregroundStyle(.secondary) }
+                        if t.assigneeUids.isEmpty { Text("Nobody").foregroundStyle(Color.secondary) }
                         else {
                             AvatarStack(ids: t.assigneeUids)
-                            Text(t.assigneeUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1)
+                            Text(t.assigneeUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(Color.secondary).lineLimit(1)
                         }
                     }
                 }
@@ -101,9 +102,9 @@ struct TaskDetailView: View {
                 if plan { priorityRow(t) }
                 Button { pickingBackups = true } label: {
                     HStack {
-                        Text("Backup").foregroundStyle(.primary)
+                        Text("Backup").foregroundStyle(Color.primary)
                         Spacer()
-                        Text(t.backupUids.isEmpty ? "Nobody" : t.backupUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1)
+                        Text(t.backupUids.isEmpty ? "Nobody" : t.backupUids.compactMap { model.person($0)?.firstName }.joined(separator: ", ")).foregroundStyle(Color.secondary).lineLimit(1)
                     }
                 }
                 if !t.dueDate.isEmpty || !t.newDueDate.isEmpty {
@@ -183,7 +184,7 @@ struct TaskDetailView: View {
                 let shown = comments.filter { !model.isBlocked($0.authorId) }
                 if shown.isEmpty { Text("No comments yet.").foregroundStyle(.secondary) }
                 ForEach(shown) { c in
-                    HStack(alignment: .top, spacing: 10) {
+                    HStack(alignment: .top, spacing: 8) {
                         PersonAvatar(id: c.authorId, size: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
@@ -279,9 +280,10 @@ struct TaskDetailView: View {
     @ViewBuilder private func depsRow(_ label: String, _ t: TaskItem) -> some View {
         Button { pickingDeps = true } label: {
             HStack {
-                Text(label).foregroundStyle(.primary)
+                Text(label).foregroundStyle(Color.primary)
                 Spacer()
-                Text(t.blockedBy.isEmpty ? "Nothing" : t.blockedBy.compactMap { model.task($0)?.title }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1)
+                // Their names are the rows below
+                Text(t.blockedBy.isEmpty ? "Nothing" : "\(t.blockedBy.compactMap { model.task($0) }.count)").foregroundStyle(Color.secondary)
             }
         }
         ForEach(t.blockedBy.compactMap { model.task($0) }) { taskLink($0) }
@@ -435,7 +437,7 @@ struct TaskPicker: View {
                     Button {
                         if let i = selected.firstIndex(of: t.id) { selected.remove(at: i) } else { selected.append(t.id) }
                     } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 8) {
                             SubteamDot(color: model.subteam(t.subteamId)?.color ?? .gray)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(t.title).foregroundStyle(.primary)

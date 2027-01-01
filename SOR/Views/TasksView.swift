@@ -4,50 +4,54 @@ import SwiftUI
 struct TasksView: View {
     @Environment(AppModel.self) private var model
 
+    @State private var path = NavigationPath()
+
     var body: some View {
-        NavigationStack {
-            List {
-                if !model.loaded.contains("subteams") {
-                    SkeletonRows(count: 6).listRowBackground(Color.clear)
+        NavigationStack(path: $path) {
+            HeroPage(color: Brand.blue) {
+                TabHero(eyebrow: model.currentSeason.name, title: "Tasks", detail: summary, color: Brand.blue, symbol: "checklist")
+            } content: {
+                mine
+                RowGroup {
+                    NavRow(value: "mine") { BoardRow(name: "My Work", color: .accentColor, systemImage: "person.fill", count: model.myOpenTasks.count) }
+                    NavRow(value: TasksPage.actions) { BoardRow(name: "Action Items", color: .cyan, systemImage: "checklist", count: model.myOpenActionItems.count) }
+                    NavRow(value: TasksPage.timeline) { BoardRow(name: "Timeline", color: .indigo, systemImage: "calendar.day.timeline.left", count: 0) }
                 }
-                Section {
-                    NavigationLink(value: "mine") {
-                        BoardRow(name: "My Work", color: .accentColor, systemImage: "person.fill", count: model.myOpenTasks.count)
-                    }
-                }
-                .listRowBackground(Color.row)
-                Section {
-                    NavigationLink(value: TasksPage.actions) {
-                        BoardRow(name: "Action Items", color: .cyan, systemImage: "checklist", count: model.myOpenActionItems.count)
-                    }
-                    NavigationLink(value: TasksPage.timeline) {
-                        BoardRow(name: "Timeline", color: .indigo, systemImage: "calendar.day.timeline.left", count: 0)
-                    }
-                }
-                .listRowBackground(Color.row)
-                Section("Boards") {
-                    ForEach(model.boards) { s in
-                        NavigationLink(value: s.id) {
-                            BoardRow(name: s.name, color: s.color, systemImage: boardSymbol(s.id), count: model.tasks.filter { $0.subteamId == s.id && !model.isDone($0) }.count)
+                if !model.loaded.contains("subteams") { SkeletonRows(count: 6) } else {
+                    RowGroup(title: "Boards") {
+                        ForEach(model.boards) { s in
+                            NavRow(value: s.id) {
+                                BoardRow(name: s.name, color: s.color, systemImage: boardSymbol(s.id), count: model.tasks.filter { $0.subteamId == s.id && !model.isDone($0) }.count)
+                            }
                         }
                     }
                 }
-                .listRowBackground(Color.row)
-                Section {
-                    NavigationLink(value: TasksPage.archive) {
-                        BoardRow(name: "Archive", color: .gray, systemImage: "archivebox", count: 0)
-                    }
+                RowGroup {
+                    NavRow(value: TasksPage.archive) { BoardRow(name: "Archive", color: .gray, systemImage: "archivebox", count: 0) }
                 }
-                .listRowBackground(Color.row)
             }
-            .scrollContentBackground(.hidden)
-            .appBackground()
-            .navigationTitle("Tasks")
+            .navigationTitle("Tasks") // names the back button
             .navigationDestination(for: String.self) { BoardView(boardId: $0) }
             .navigationDestination(for: TaskItem.self) { TaskDetailView(taskId: $0.id) }
             .navigationDestination(for: WebLink.self) { WebPageView(title: $0.title, path: $0.path) }
             .navigationDestination(for: TasksPage.self) { $0.screen }
         }
+    }
+
+    private var summary: String {
+        let soon = model.myOpenTasks.filter { !model.isLate($0) && (Day.until($0.effectiveDue) ?? 99) <= 3 }.count
+        if model.myOpenTasks.isEmpty { return "Nothing on your list right now" }
+        return soon == 0 ? "Nothing of yours is due in the next 3 days" : "\(soon) of yours \(soon == 1 ? "is" : "are") due in the next 3 days"
+    }
+
+    private var mine: some View {
+        let open = model.myOpenTasks, doing = open.filter { $0.columnId == "doing" }.count, late = open.filter { model.isLate($0) }.count
+        let show = { path.append("mine") }
+        return StatStrip(stats: [
+            .init(value: open.count - doing, label: "To do", color: statusColor("todo"), open: show),
+            .init(value: doing, label: "In progress", color: statusColor("doing"), open: show),
+            .init(value: late, label: "Late", color: late > 0 ? Brand.red : .secondary, open: show),
+        ])
     }
 }
 
@@ -70,12 +74,11 @@ struct BoardRow: View {
     let count: Int
     var body: some View {
         HStack(spacing: 12) {
-            IconTile(systemImage: systemImage ?? "square.grid.2x2.fill", color: color, size: 34)
-            Text(name).font(.body.weight(.semibold))
+            IconTile(systemImage: systemImage ?? "square.grid.2x2.fill", color: color, size: 32)
+            Text(name).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
             Spacer()
             if count > 0 { Text("\(count)").foregroundStyle(.secondary).monospacedDigit() }
         }
-        .padding(.vertical, 2)
     }
 }
 
@@ -124,7 +127,7 @@ struct BoardView: View {
             .scrollIndicators(.hidden)
             .scrollPosition(id: Binding(get: { columnId.isEmpty ? nil : columnId }, set: { if let id = $0 { columnId = id } }))
         }
-        .appBackground()
+        .appBackground(board?.color ?? Brand.blue)
         .navigationTitle(isMine ? "My Work" : board?.name ?? "Board")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -171,20 +174,20 @@ struct BoardView: View {
                     Button {
                         withAnimation(.snappy) { columnId = c.id }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             if c.id == Self.milestones.id { Image(systemName: "flag.fill").imageScale(.small) }
                             Text(c.name)
                             Text("\(c.id == Self.milestones.id ? openMilestones : tasks(in: c.id).count)").foregroundStyle(on ? .white.opacity(0.8) : .secondary).monospacedDigit()
                         }
                         .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .padding(.horizontal, 16).padding(.vertical, 8)
                         .foregroundStyle(on ? .white : statusColor(c.id))
                         .background(on ? statusColor(c.id) : Color.card, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 10)
+            .padding(.horizontal, 16).padding(.vertical, 8)
         }
     }
 
@@ -204,11 +207,10 @@ struct BoardView: View {
     private func columnList(_ c: BoardColumn) -> some View {
         let list = tasks(in: c.id)
         return ScrollView {
-            LazyVStack(spacing: 10) {
+            LazyVStack(spacing: 8) {
                 if !model.loaded.contains("tasks") { SkeletonRows() }
                 else if list.isEmpty {
-                    Text(c.id == model.doneColumnId ? "Nothing finished yet." : "Nothing here.")
-                        .foregroundStyle(.secondary).padding(.top, 40)
+                    emptyColumn(c).padding(.top, 8)
                 }
                 ForEach(list) { t in
                     NavigationLink(value: t) { TaskRow(task: t, showBoard: isMine) }
@@ -218,6 +220,14 @@ struct BoardView: View {
             }
             .padding(.horizontal, 16).padding(.bottom, 24)
         }
+    }
+
+    private func emptyColumn(_ c: BoardColumn) -> some View {
+        let finished = c.id == model.doneColumnId
+        return EmptyNote(systemImage: finished ? "checkmark.circle" : "tray",
+                         title: finished ? "Nothing finished yet" : "No tasks in \(c.name)",
+                         detail: openMilestones > 0 && !finished ? "Everyday tasks go here. What the Timeline needs is under Milestones." : "",
+                         action: model.canEdit && !isMine && !finished ? ("Add a task", { creating = true }) : nil)
     }
 
     @ViewBuilder private func moveMenu(_ t: TaskItem) -> some View {
@@ -298,9 +308,9 @@ struct TaskRow: View {
                     Spacer(minLength: 8)
                     if !task.assigneeUids.isEmpty { AvatarStack(ids: task.assigneeUids) }
                 }
-                FlowLayout(spacing: 6, lineSpacing: 6) {
+                FlowLayout(spacing: 8, lineSpacing: 8) {
                     if showBoard, let s = model.subteam(task.subteamId) {
-                        HStack(spacing: 5) { SubteamDot(color: s.color, size: 7); Text(s.name) }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        HStack(spacing: 4) { SubteamDot(color: s.color, size: 7); Text(s.name) }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
                     }
                     if showBoard, model.onPlan(task) { Pill(text: task.isGoal ? "Goal" : "Milestone", systemImage: "flag", tint: .indigo) }
                     if task.priority == .high || task.priority == .critical { Pill(text: task.priority.label, systemImage: "exclamationmark", tint: task.priority.tint) }
@@ -312,9 +322,9 @@ struct TaskRow: View {
                 }
             }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glass(18, tint: done ? nil : tint)
+        .glass(16, tint: done ? nil : tint)
         .contentShape(Rectangle())
     }
 }

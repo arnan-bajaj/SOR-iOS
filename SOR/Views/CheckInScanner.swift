@@ -14,11 +14,11 @@ struct CheckInSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
+            VStack(spacing: 16) {
                 if canScan {
                     QRScanner { found in submit(found) }
-                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(0.15)))
+                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.15)))
                         .frame(maxHeight: 380)
                     Text("Point your camera at the QR code on the meeting-room Monitor.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     Text("or type the code").font(.caption).foregroundStyle(.tertiary)
@@ -28,10 +28,10 @@ struct CheckInSheet: View {
                 HStack {
                     TextField("1234", text: $code)
                         .keyboardType(.numberPad).textContentType(.oneTimeCode)
-                        .font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
+                        .type(.figure)
                         .multilineTextAlignment(.center)
                         .focused($typing)
-                        .frame(height: 54)
+                        .frame(height: 56)
                         .glass(16)
                         .onChange(of: code) { _, v in if v.filter(\.isNumber).count == 4 { submit(v) } }
                     if busy { ProgressView().padding(.leading, 8) }
@@ -39,7 +39,7 @@ struct CheckInSheet: View {
                 Text("On time for the first 25 minutes of a meeting, Partial after that.").font(.footnote).foregroundStyle(.secondary)
                 Spacer()
             }
-            .padding(20)
+            .padding(24)
             .appBackground()
             .navigationTitle("Check in")
             .navigationBarTitleDisplayMode(.inline)
